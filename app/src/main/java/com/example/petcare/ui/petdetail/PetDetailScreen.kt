@@ -18,14 +18,15 @@ import com.example.petcare.ui.components.BreedInfoCard
 import com.example.petcare.ui.components.PetNotesCard
 import kotlinx.coroutines.flow.Flow
 import com.example.petcare.data.PetEntity
-
+import com.example.petcare.data.VaccineEntity
 @Composable
 fun PetDetailRoute(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
-
+    onSaveVaccine: (VaccineEntity) -> Unit,
+    onDeleteVaccine: (VaccineEntity) -> Unit,
     viewModel: PetDetailViewModel = viewModel(
-        factory = PetDetailViewModel.Factory
+        factory = PetDetailViewModel.Factory,
     )
 ) {
 
@@ -61,6 +62,8 @@ fun PetDetailRoute(
         observeBreed = viewModel::observeBreed,
         onSaveNotes = viewModel::saveNotes,
         onDelete = viewModel::deletePet,
+        onSaveVaccine = viewModel::saveVaccine,
+        onDeleteVaccine = viewModel::deleteVaccine,
         isDeleting = isDeleting,
         deleteError = deleteError
     )
@@ -90,7 +93,9 @@ fun PetDetailScreen(
     var showDeleteDialog by rememberSaveable {
         mutableStateOf(false)
     }
-
+    var showVaccineDialog by rememberSaveable { mutableStateOf(false) }
+    var editingVaccineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var vaccineToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
 
         topBar = {
@@ -294,8 +299,42 @@ fun PetDetailScreen(
                             }
                         )
                     }
+                    // Vaccines
 
+                    item(key = "vaccines_title") {
+                        SectionTitle("Vaccines")
+                    }
 
+                    if (state.vaccines.isEmpty()) {
+                        item(key = "empty_vaccines") {
+                            Text("No vaccines yet. Add the dates from your vet's card.")
+                        }
+                    }
+
+                    items(
+                        state.vaccines,
+                        key = { "vaccine_${it.vaccine.id}" }
+                    ) { vaccineUi ->
+                        VaccineRow(
+                            item = vaccineUi,
+                            onEdit = {
+                                editingVaccineId = vaccineUi.vaccine.id
+                                showVaccineDialog = true
+                            },
+                            onDelete = { vaccineToDeleteId = vaccineUi.vaccine.id }
+                        )
+                    }
+
+                    item(key = "add_vaccine") {
+                        OutlinedButton(
+                            onClick = {
+                                editingVaccineId = null
+                                showVaccineDialog = true
+                            }
+                        ) {
+                            Text("Add vaccine")
+                        }
+                    }
                     // History
 
                     item(key = "history_title") {
@@ -431,6 +470,43 @@ fun PetDetailScreen(
                 }
             }
         )
+    }
+    if (showVaccineDialog && state is PetDetailUiState.Content) {
+        VaccineDialog(
+            petId = state.pet.id,
+            species = state.species,
+            existing = state.vaccines
+                .firstOrNull { it.vaccine.id == editingVaccineId }?.vaccine,
+            onDismiss = { showVaccineDialog = false },
+            onSave = { vaccine ->
+                onSaveVaccine(vaccine)
+                showVaccineDialog = false
+            }
+        )
+    }
+
+    if (vaccineToDeleteId != null && state is PetDetailUiState.Content) {
+        val toDelete = state.vaccines
+            .firstOrNull { it.vaccine.id == vaccineToDeleteId }?.vaccine
+
+        if (toDelete != null) {
+            AlertDialog(
+                onDismissRequest = { vaccineToDeleteId = null },
+                title = { Text("Delete vaccine?") },
+                text = { Text("Delete ${toDelete.name} for ${state.pet.name}?") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onDeleteVaccine(toDelete)
+                        vaccineToDeleteId = null
+                    }) {
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { vaccineToDeleteId = null }) { Text("Cancel") }
+                }
+            )
+        }
     }
 }
 
