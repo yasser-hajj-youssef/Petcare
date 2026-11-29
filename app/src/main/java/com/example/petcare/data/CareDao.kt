@@ -23,6 +23,6 @@ interface CareDao {
                 taskTitle = task.title, completedAt = time
             )
         )
-        setLastCompleted(task.id, time)
+        setLastCompleted(task.id, time).......
     }
 }
