@@ -20,6 +20,7 @@ sealed interface PetDetailUiState {
         val tasks: List<CareTaskUi>,
         val history: List<CareLogUi>,
         val vaccines: List<VaccineUi>,
+        val supplies: List<SupplyUi>,
         val pet: PetEntity
     ) : PetDetailUiState
 }
@@ -34,7 +35,8 @@ class PetDetailViewModel(
         petRepository.observePet(petId),
         careRepository.observeTasks(petId),
         careRepository.observeLogs(petId),
-        careRepository.observeVaccines(petId)
+        careRepository.observeVaccines(petId),
+        careRepository.observeSupplies(petId)
     ) { pet, tasks, logs, vaccines ->
         if (pet == null) {
             PetDetailUiState.NotFound
@@ -46,6 +48,7 @@ class PetDetailViewModel(
                 tasks = tasks.map { it.toUi(now) },
                 history = logs.map { it.toUi() },
                 vaccines = vaccines.map { it.toUi() },
+                supplies = supplies.map { it.toUi() },
                 pet = pet
             )
         }
@@ -56,7 +59,13 @@ class PetDetailViewModel(
     fun saveVaccine(vaccine: VaccineEntity) {
         viewModelScope.launch { careRepository.saveVaccine(vaccine) }
     }
+    fun saveSupply(supply: SupplyEntity) {
+        viewModelScope.launch { careRepository.saveSupply(supply) }
+    }
 
+    fun deleteSupply(supply: SupplyEntity) {
+        viewModelScope.launch { careRepository.deleteSupply(supply) }
+    }
     fun deleteVaccine(vaccine: VaccineEntity) {
         viewModelScope.launch { careRepository.deleteVaccine(vaccine) }
     }

@@ -19,12 +19,15 @@ import com.example.petcare.ui.components.PetNotesCard
 import kotlinx.coroutines.flow.Flow
 import com.example.petcare.data.PetEntity
 import com.example.petcare.data.VaccineEntity
+import com.example.petcare.data.SupplyEntity
 @Composable
 fun PetDetailRoute(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
     onSaveVaccine: (VaccineEntity) -> Unit,
     onDeleteVaccine: (VaccineEntity) -> Unit,
+    onSaveSupply: (SupplyEntity) -> Unit,
+    onDeleteSupply: (SupplyEntity) -> Unit,
     viewModel: PetDetailViewModel = viewModel(
         factory = PetDetailViewModel.Factory,
     )
@@ -64,6 +67,8 @@ fun PetDetailRoute(
         onDelete = viewModel::deletePet,
         onSaveVaccine = viewModel::saveVaccine,
         onDeleteVaccine = viewModel::deleteVaccine,
+        onSaveSupply = viewModel::saveSupply,
+        onDeleteSupply = viewModel::deleteSupply,
         isDeleting = isDeleting,
         deleteError = deleteError
     )
@@ -96,6 +101,10 @@ fun PetDetailScreen(
     var showVaccineDialog by rememberSaveable { mutableStateOf(false) }
     var editingVaccineId by rememberSaveable { mutableStateOf<String?>(null) }
     var vaccineToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showSupplyDialog by rememberSaveable { mutableStateOf(false) }
+    var editingSupplyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var supplyToRefillId by rememberSaveable { mutableStateOf<String?>(null) }
+    var supplyToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
 
         topBar = {
@@ -335,6 +344,43 @@ fun PetDetailScreen(
                             Text("Add vaccine")
                         }
                     }
+                    // Supplies
+
+                    item(key = "supplies_title") {
+                        SectionTitle("Supplies")
+                    }
+
+                    if (state.supplies.isEmpty()) {
+                        item(key = "empty_supplies") {
+                            Text("No supplies yet. Track food or medication to see when it runs out.")
+                        }
+                    }
+
+                    items(
+                        state.supplies,
+                        key = { "supply_${it.supply.id}" }
+                    ) { supplyUi ->
+                        SupplyRow(
+                            item = supplyUi,
+                            onRefill = { supplyToRefillId = supplyUi.supply.id },
+                            onEdit = {
+                                editingSupplyId = supplyUi.supply.id
+                                showSupplyDialog = true
+                            },
+                            onDelete = { supplyToDeleteId = supplyUi.supply.id }
+                        )
+                    }
+
+                    item(key = "add_supply") {
+                        OutlinedButton(
+                            onClick = {
+                                editingSupplyId = null
+                                showSupplyDialog = true
+                            }
+                        ) {
+                            Text("Add supply")
+                        }
+                    }
                     // History
 
                     item(key = "history_title") {
@@ -504,6 +550,64 @@ fun PetDetailScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { vaccineToDeleteId = null }) { Text("Cancel") }
+                }
+            )
+        }
+    }
+    if (showSupplyDialog && state is PetDetailUiState.Content) {
+        SupplyDialog(
+            petId = state.pet.id,
+            existing = state.supplies
+                .firstOrNull { it.supply.id == editingSupplyId }?.supply,
+            onDismiss = { showSupplyDialog = false },
+            onSave = { supply ->
+                onSaveSupply(supply)
+                showSupplyDialog = false
+            }
+        )
+    }
+
+    if (supplyToRefillId != null && state is PetDetailUiState.Content) {
+        val toRefill = state.supplies
+            .firstOrNull { it.supply.id == supplyToRefillId }?.supply
+
+        if (toRefill != null) {
+            RefillDialog(
+                supply = toRefill,
+                onDismiss = { supplyToRefillId = null },
+                onRefill = { amount ->
+                    onSaveSupply(
+                        toRefill.copy(
+                            quantityLeft = amount,
+                            updatedAt = System.currentTimeMillis(),
+                            lastNotifiedAt = null
+                        )
+                    )
+                    supplyToRefillId = null
+                }
+            )
+        }
+    }
+
+    if (supplyToDeleteId != null && state is PetDetailUiState.Content) {
+        val toDelete = state.supplies
+            .firstOrNull { it.supply.id == supplyToDeleteId }?.supply
+
+        if (toDelete != null) {
+            AlertDialog(
+                onDismissRequest = { supplyToDeleteId = null },
+                title = { Text("Delete supply?") },
+                text = { Text("Delete ${toDelete.name} for ${state.pet.name}?") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onDeleteSupply(toDelete)
+                        supplyToDeleteId = null
+                    }) {
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { supplyToDeleteId = null }) { Text("Cancel") }
                 }
             )
         }
