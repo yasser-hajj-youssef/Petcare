@@ -684,12 +684,6 @@ fun SectionTitle(text: String) {
     )
 }
 
-
-val REMINDER_OPTIONS: List<String?> =
-    listOf(null, "08:00", "13:00", "20:00")
-
-
-@Composable
 @Composable
 fun CareTaskCard(
     taskUi: CareTaskUi,
