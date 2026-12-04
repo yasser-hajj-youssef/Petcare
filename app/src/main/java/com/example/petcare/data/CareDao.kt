@@ -15,6 +15,15 @@ interface CareDao {
     suspend fun setLastCompleted(taskId: String, time: Long)
     @Query("UPDATE care_tasks SET reminderTime = :time WHERE id = :taskId")
     suspend fun setReminder(taskId: String, time: String?)
+    @Query("""
+        SELECT care_tasks.*, pets.name AS petName
+        FROM care_tasks JOIN pets ON pets.id = care_tasks.petId
+        WHERE care_tasks.reminderTime IS NOT NULL
+    """)
+    suspend fun tasksWithReminders(): List<TaskReminderRow>
+
+    @Query("UPDATE care_tasks SET lastNotifiedAt = :time WHERE id = :id")
+    suspend fun markTaskNotified(id: String, time: Long)
     @Transaction
     suspend fun completeTask(task: CareTaskEntity, time: Long) {
         insertLog(
@@ -23,6 +32,10 @@ interface CareDao {
                 taskTitle = task.title, completedAt = time
             )
         )
-        setLastCompleted(task.id, time).......
+        setLastCompleted(task.id, time)
     }
 }
+data class TaskReminderRow(
+    @Embedded val task: CareTaskEntity,
+    val petName: String
+)
