@@ -28,6 +28,8 @@ fun PetDetailRoute(
     onDeleteVaccine: (VaccineEntity) -> Unit,
     onSaveSupply: (SupplyEntity) -> Unit,
     onDeleteSupply: (SupplyEntity) -> Unit,
+    onEditTask: (CareTaskEntity, String, Int) -> Unit,
+    onDeleteTask: (CareTaskEntity) -> Unit,
     viewModel: PetDetailViewModel = viewModel(
         factory = PetDetailViewModel.Factory,
     )
@@ -69,6 +71,8 @@ fun PetDetailRoute(
         onDeleteVaccine = viewModel::deleteVaccine,
         onSaveSupply = viewModel::saveSupply,
         onDeleteSupply = viewModel::deleteSupply,
+        onEditTask = viewModel::editTask,
+        onDeleteTask = viewModel::deleteTask,
         isDeleting = isDeleting,
         deleteError = deleteError
     )
@@ -105,6 +109,8 @@ fun PetDetailScreen(
     var editingSupplyId by rememberSaveable { mutableStateOf<String?>(null) }
     var supplyToRefillId by rememberSaveable { mutableStateOf<String?>(null) }
     var supplyToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingTaskId by rememberSaveable { mutableStateOf<String?>(null) }
+    var taskToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
 
         topBar = {
@@ -251,8 +257,21 @@ fun PetDetailScreen(
                             )
                         }
                     }
+                    CareTaskCard(
+                        taskUi = taskUi,
 
+                        onComplete = {
+                            onComplete(taskUi.task)
+                        },
 
+                        onSetReminder = { time ->
+                            onSetReminder(taskUi.task, time)
+                        },
+
+                        onEdit = { editingTaskId = taskUi.task.id },
+
+                        onDelete = { taskToDeleteId = taskUi.task.id }
+                    )
                     // A7.3 - Pet notes
 
                     item(key = "pet_notes") {
@@ -420,20 +439,58 @@ fun PetDetailScreen(
     // Add care task dialog
 
     if (showAddDialog) {
-
-        AddCareTaskDialog(
-
-            onDismiss = {
-                showAddDialog = false
-            },
-
+        TaskDialog(
+            existing = null,
+            onDismiss = { showAddDialog = false },
             onConfirm = { title, days ->
-
                 onAddTask(title, days)
-
                 showAddDialog = false
             }
         )
+    }
+
+    if (editingTaskId != null && state is PetDetailUiState.Content) {
+        val editing = state.tasks
+            .firstOrNull { it.task.id == editingTaskId }?.task
+
+        if (editing != null) {
+            TaskDialog(
+                existing = editing,
+                onDismiss = { editingTaskId = null },
+                onConfirm = { title, days ->
+                    onEditTask(editing, title, days)
+                    editingTaskId = null
+                }
+            )
+        }
+    }
+
+    if (taskToDeleteId != null && state is PetDetailUiState.Content) {
+        val toDelete = state.tasks
+            .firstOrNull { it.task.id == taskToDeleteId }?.task
+
+        if (toDelete != null) {
+            AlertDialog(
+                onDismissRequest = { taskToDeleteId = null },
+                title = { Text("Delete task?") },
+                text = {
+                    Text(
+                        "Delete ${toDelete.title}? Its history lines stay in the list."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onDeleteTask(toDelete)
+                        taskToDeleteId = null
+                    }) {
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { taskToDeleteId = null }) { Text("Cancel") }
+                }
+            )
+        }
     }
 
     if (
@@ -633,11 +690,20 @@ val REMINDER_OPTIONS: List<String?> =
 
 
 @Composable
+@Composable
 fun CareTaskCard(
     taskUi: CareTaskUi,
     onComplete: () -> Unit,
-    onSetReminder: (String?) -> Unit
+    onSetReminder: (String?) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
+
+    var showTimePicker by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    val reminderTime = taskUi.task.reminderTime
 
     Card(
         Modifier.fillMaxWidth()
@@ -656,18 +722,15 @@ fun CareTaskCard(
                 style = MaterialTheme.typography.titleMedium
             )
 
-
             Text(
                 taskUi.frequencyLabel,
                 style = MaterialTheme.typography.bodySmall
             )
 
-
             Text(
                 taskUi.lastDoneLabel,
                 style = MaterialTheme.typography.bodySmall
             )
-
 
             Text(
                 taskUi.nextDueLabel,
@@ -680,153 +743,64 @@ fun CareTaskCard(
                     MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-
-            Text(
-                "Reminder",
-
-                style = MaterialTheme.typography.labelLarge,
-
-                modifier = Modifier.padding(top = 6.dp)
-            )
-
-
             Row(
-                horizontalArrangement =
-                    Arrangement.spacedBy(6.dp)
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
-                REMINDER_OPTIONS.forEach { option ->
-
-                    FilterChip(
-
-                        selected =
-                            taskUi.task.reminderTime == option,
-
-                        onClick = {
-                            onSetReminder(option)
-                        },
-
-                        label = {
-                            Text(option ?: "Off")
-                        }
-                    )
-                }
-            }
-
-
-            Button(
-                onClick = onComplete,
-
-                modifier = Modifier.align(Alignment.End)
-
-            ) {
-
-                Text("Mark done")
-            }
-        }
-    }
-}
-
-
-@Composable
-fun AddCareTaskDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (String, Int) -> Unit
-) {
-
-    var title by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var days by rememberSaveable {
-        mutableIntStateOf(1)
-    }
-
-
-    val frequencies = listOf(
-        1 to "Daily",
-        7 to "Weekly",
-        30 to "Monthly"
-    )
-
-
-    AlertDialog(
-
-        onDismissRequest = onDismiss,
-
-        title = {
-            Text("New care task")
-        },
-
-        text = {
-
-            Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(12.dp)
-            ) {
-
-                OutlinedTextField(
-                    value = title,
-
-                    onValueChange = {
-                        title = it
-                    },
-
-                    label = {
-                        Text("Task, e.g. Feed")
-                    },
-
-                    singleLine = true
+                Text(
+                    "Reminder: ${reminderTime ?: "Off"}",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f)
                 )
 
+                TextButton(onClick = { showTimePicker = true }) {
+                    Text(if (reminderTime == null) "Set time" else "Change")
+                }
 
-                Row(
-                    horizontalArrangement =
-                        Arrangement.spacedBy(8.dp)
-                ) {
-
-                    frequencies.forEach { (value, label) ->
-
-                        FilterChip(
-
-                            selected = days == value,
-
-                            onClick = {
-                                days = value
-                            },
-
-                            label = {
-                                Text(label)
-                            }
-                        )
+                if (reminderTime != null) {
+                    TextButton(onClick = { onSetReminder(null) }) {
+                        Text("Off")
                     }
                 }
             }
-        },
 
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
 
-        confirmButton = {
-
-            TextButton(
-
-                enabled = title.isNotBlank(),
-
-                onClick = {
-                    onConfirm(title, days)
+                TextButton(onClick = onEdit) {
+                    Text("Edit")
                 }
 
-            ) {
-                Text("Add")
-            }
-        },
+                TextButton(onClick = onDelete) {
+                    Text(
+                        "Delete",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
 
+                Spacer(Modifier.weight(1f))
 
-        dismissButton = {
-
-            TextButton(onClick = onDismiss) {
-
-                Text("Cancel")
+                Button(onClick = onComplete) {
+                    Text("Mark done")
+                }
             }
         }
-    )
+    }
+
+    if (showTimePicker) {
+
+        ReminderTimeDialog(
+            current = reminderTime,
+            onDismiss = { showTimePicker = false },
+            onConfirm = { time ->
+                onSetReminder(time)
+                showTimePicker = false
+            }
+        )
+    }
 }

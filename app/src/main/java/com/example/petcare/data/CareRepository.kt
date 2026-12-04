@@ -23,4 +23,11 @@ class CareRepository( private val dao: CareDao,
     fun observeSupplies(petId: String): Flow<List<SupplyEntity>> = supplyDao.observeForPet(petId)
     suspend fun saveSupply(supply: SupplyEntity) = supplyDao.upsert(supply)
     suspend fun deleteSupply(supply: SupplyEntity) = supplyDao.delete(supply)
+    suspend fun updateTask(task: CareTaskEntity, title: String, frequencyDays: Int) {
+        dao.upsertTask(task.copy(title = title.trim(), frequencyDays = frequencyDays))
+    }
+
+    suspend fun deleteTask(task: CareTaskEntity) {
+        dao.deleteTask(task)
+    }
 }

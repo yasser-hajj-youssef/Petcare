@@ -56,6 +56,13 @@ class PetDetailViewModel(
     fun addTask(title: String, frequencyDays: Int) {
         viewModelScope.launch { careRepository.addTask(petId, title, frequencyDays) }
     }
+    fun editTask(task: CareTaskEntity, title: String, frequencyDays: Int) {
+        viewModelScope.launch { careRepository.updateTask(task, title, frequencyDays) }
+    }
+
+    fun deleteTask(task: CareTaskEntity) {
+        viewModelScope.launch { careRepository.deleteTask(task) }
+    }
     fun saveVaccine(vaccine: VaccineEntity) {
         viewModelScope.launch { careRepository.saveVaccine(vaccine) }
     }
