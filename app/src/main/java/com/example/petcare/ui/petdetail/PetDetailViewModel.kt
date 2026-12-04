@@ -19,6 +19,8 @@ sealed interface PetDetailUiState {
         val species: String,
         val tasks: List<CareTaskUi>,
         val history: List<CareLogUi>,
+        val vaccines: List<VaccineUi>,
+        val supplies: List<SupplyUi>,
         val pet: PetEntity
     ) : PetDetailUiState
 }
@@ -32,8 +34,10 @@ class PetDetailViewModel(
     val uiState: StateFlow<PetDetailUiState> = combine(
         petRepository.observePet(petId),
         careRepository.observeTasks(petId),
-        careRepository.observeLogs(petId)
-    ) { pet, tasks, logs ->
+        careRepository.observeLogs(petId),
+        careRepository.observeVaccines(petId),
+        careRepository.observeSupplies(petId)
+    ) { pet, tasks, logs, vaccines ->
         if (pet == null) {
             PetDetailUiState.NotFound
         } else {
@@ -43,12 +47,34 @@ class PetDetailViewModel(
                 species = pet.species,
                 tasks = tasks.map { it.toUi(now) },
                 history = logs.map { it.toUi() },
+                vaccines = vaccines.map { it.toUi() },
+                supplies = supplies.map { it.toUi() },
                 pet = pet
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PetDetailUiState.Loading)
     fun addTask(title: String, frequencyDays: Int) {
         viewModelScope.launch { careRepository.addTask(petId, title, frequencyDays) }
+    }
+    fun editTask(task: CareTaskEntity, title: String, frequencyDays: Int) {
+        viewModelScope.launch { careRepository.updateTask(task, title, frequencyDays) }
+    }
+
+    fun deleteTask(task: CareTaskEntity) {
+        viewModelScope.launch { careRepository.deleteTask(task) }
+    }
+    fun saveVaccine(vaccine: VaccineEntity) {
+        viewModelScope.launch { careRepository.saveVaccine(vaccine) }
+    }
+    fun saveSupply(supply: SupplyEntity) {
+        viewModelScope.launch { careRepository.saveSupply(supply) }
+    }
+
+    fun deleteSupply(supply: SupplyEntity) {
+        viewModelScope.launch { careRepository.deleteSupply(supply) }
+    }
+    fun deleteVaccine(vaccine: VaccineEntity) {
+        viewModelScope.launch { careRepository.deleteVaccine(vaccine) }
     }
     fun complete(task: CareTaskEntity) {
         viewModelScope.launch { careRepository.completeTask(task) }
