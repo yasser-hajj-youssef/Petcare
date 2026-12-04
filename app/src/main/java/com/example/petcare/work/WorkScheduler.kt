@@ -57,4 +57,24 @@ object WorkScheduler {
                 request
             )
     }
+    fun scheduleReminders(context: Context) {
+        val request = PeriodicWorkRequestBuilder<ReminderWorker>(15, TimeUnit.MINUTES).build()
+
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "care-reminders",
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    /** For testing and the demo: runs the exact same worker once, right now. */
+    fun checkRemindersNow(context: Context) {
+        val request = OneTimeWorkRequestBuilder<ReminderWorker>().build()
+
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "check-reminders-now",
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
+    }
 }
