@@ -1,5 +1,8 @@
 package com.example.petcare.ui.pets
-
+import com.example.petcare.data.CareTaskEntity
+import com.example.petcare.ui.today.TodayItem
+import com.example.petcare.ui.today.TodayViewModel
+import com.example.petcare.ui.today.dueTodaySection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,14 +31,17 @@ fun PetsRoute(
 
     viewModel: PetsViewModel = viewModel(
         factory = PetsViewModel.Factory
+    ),
+    todayViewModel: TodayViewModel = viewModel(
+        factory = TodayViewModel.Factory
     )
 
 ) {
 
     val state by viewModel.uiState
         .collectAsStateWithLifecycle()
-
-
+    val todayItems by todayViewModel.items
+        .collectAsStateWithLifecycle()
     PetsScreen(
 
         state = state,
@@ -44,7 +50,8 @@ fun PetsRoute(
 
         onOpenPet = onOpenPet,
 
-        onOpenSettings = onOpenSettings
+        onOpenSettings = onOpenSettings,
+        onMarkDone = todayViewModel::markDone
     )
 }
 
@@ -59,8 +66,8 @@ fun PetsScreen(
 
     onOpenPet: (String) -> Unit,
 
-    onOpenSettings: () -> Unit
-
+    onOpenSettings: () -> Unit,
+    onMarkDone: (CareTaskEntity) -> Unit
 ) {
 
 
@@ -182,7 +189,11 @@ fun PetsScreen(
                             Arrangement.spacedBy(8.dp)
 
                     ) {
-
+                        dueTodaySection(
+                            todayItems = todayItems,
+                            onOpenPet = onOpenPet,
+                            onMarkDone = onMarkDone
+                        )
                         items(
 
                             items = state.pets,
