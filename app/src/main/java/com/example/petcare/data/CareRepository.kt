@@ -96,6 +96,9 @@ class CareRepository(private val dao: CareDao) {
             ReminderKind.SUPPLY -> supplyDao.markNotified(reminder.itemId, now)
         }
     }
+    fun observeTasksWithPet(): Flow<List<TaskReminderRow>> = dao.observeTasksWithPet()
+    fun observeVaccinesWithPet(): Flow<List<VaccineReminderRow>> = vaccineDao.observeAllWithPet()
+    fun observeSuppliesWithPet(): Flow<List<SupplyReminderRow>> = supplyDao.observeAllWithPet()
 }
 private fun everyText(days: Int) = when (days) {
     1 -> "every day"

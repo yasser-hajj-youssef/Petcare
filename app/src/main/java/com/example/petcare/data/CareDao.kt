@@ -24,6 +24,11 @@ interface CareDao {
 
     @Query("UPDATE care_tasks SET lastNotifiedAt = :time WHERE id = :id")
     suspend fun markTaskNotified(id: String, time: Long)
+    @Query("""
+        SELECT care_tasks.*, pets.name AS petName
+        FROM care_tasks JOIN pets ON pets.id = care_tasks.petId
+    """)
+    fun observeTasksWithPet(): Flow<List<TaskReminderRow>>
     @Transaction
     suspend fun completeTask(task: CareTaskEntity, time: Long) {
         insertLog(
