@@ -37,7 +37,7 @@ class PetDetailViewModel(
         careRepository.observeLogs(petId),
         careRepository.observeVaccines(petId),
         careRepository.observeSupplies(petId)
-    ) { pet, tasks, logs, vaccines ->
+    ) { pet, tasks, logs, vaccines, supplies ->
         if (pet == null) {
             PetDetailUiState.NotFound
         } else {

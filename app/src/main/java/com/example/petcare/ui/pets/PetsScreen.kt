@@ -46,6 +46,8 @@ fun PetsRoute(
 
         state = state,
 
+        todayItems = todayItems,
+
         onAddPet = onAddPet,
 
         onOpenPet = onOpenPet,
@@ -61,6 +63,8 @@ fun PetsRoute(
 fun PetsScreen(
 
     state: PetsUiState,
+
+    todayItems: List<TodayItem> = emptyList(),
 
     onAddPet: () -> Unit,
 
