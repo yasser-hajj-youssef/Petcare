@@ -21,7 +21,11 @@ class AppContainer(private val context: Context) {
     }
 
     val careRepository by lazy {
-        CareRepository(database.careDao())
+        CareRepository(
+            database.careDao(),
+            database.vaccineDao(),
+            database.supplyDao()
+        )
     }
 
     val notificationHelper by lazy {
