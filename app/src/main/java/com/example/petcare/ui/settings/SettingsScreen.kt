@@ -1,5 +1,6 @@
 package com.example.petcare.ui.settings
-
+import com.example.petcare.BuildConfig
+import com.example.petcare.work.WorkScheduler
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -38,7 +39,7 @@ fun SettingsRoute(
     )
 
 ) {
-
+    val context = LocalContext.current
     val state by viewModel.uiState
         .collectAsStateWithLifecycle()
 
@@ -56,7 +57,10 @@ fun SettingsRoute(
             viewModel::onPermissionResult,
 
         onThemeChange =
-            viewModel::setThemeMode
+            viewModel::setThemeMode,
+        onCheckRemindersNow = {
+            WorkScheduler.checkRemindersNow(context)
+        }
     )
 }
 
@@ -73,7 +77,8 @@ fun SettingsScreen(
 
     onPermissionResult: (Boolean) -> Unit,
 
-    onThemeChange: (ThemeMode) -> Unit
+    onThemeChange: (ThemeMode) -> Unit,
+    onCheckRemindersNow: () -> Unit
 
 ) {
 
@@ -310,7 +315,14 @@ fun SettingsScreen(
 
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-
+            if (BuildConfig.DEBUG) {
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onCheckRemindersNow
+                ) {
+                    Text("Check reminders now (debug)")
+                }
+            }
 
             // Appearance section
 

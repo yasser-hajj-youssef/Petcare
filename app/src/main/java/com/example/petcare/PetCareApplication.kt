@@ -20,5 +20,6 @@ class PetCareApplication : Application() {
         createCareRemindersChannel(this)
 
         WorkScheduler.scheduleBreedRefresh(this)
+        WorkScheduler.scheduleReminders(this)
     }
 }

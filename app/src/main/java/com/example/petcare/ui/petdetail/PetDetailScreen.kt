@@ -24,12 +24,6 @@ import com.example.petcare.data.SupplyEntity
 fun PetDetailRoute(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
-    onSaveVaccine: (VaccineEntity) -> Unit,
-    onDeleteVaccine: (VaccineEntity) -> Unit,
-    onSaveSupply: (SupplyEntity) -> Unit,
-    onDeleteSupply: (SupplyEntity) -> Unit,
-    onEditTask: (CareTaskEntity, String, Int) -> Unit,
-    onDeleteTask: (CareTaskEntity) -> Unit,
     viewModel: PetDetailViewModel = viewModel(
         factory = PetDetailViewModel.Factory,
     )
@@ -91,6 +85,12 @@ fun PetDetailScreen(
     observeBreed: (String) -> Flow<BreedEntity?>,
     onSaveNotes: (String) -> Unit,
     onDelete: (PetEntity) -> Unit,
+    onSaveVaccine: (VaccineEntity) -> Unit,
+    onDeleteVaccine: (VaccineEntity) -> Unit,
+    onSaveSupply: (SupplyEntity) -> Unit,
+    onDeleteSupply: (SupplyEntity) -> Unit,
+    onEditTask: (CareTaskEntity, String, Int) -> Unit,
+    onDeleteTask: (CareTaskEntity) -> Unit,
     isDeleting: Boolean,
     deleteError: String?
 ) {
@@ -257,21 +257,6 @@ fun PetDetailScreen(
                             )
                         }
                     }
-                    CareTaskCard(
-                        taskUi = taskUi,
-
-                        onComplete = {
-                            onComplete(taskUi.task)
-                        },
-
-                        onSetReminder = { time ->
-                            onSetReminder(taskUi.task, time)
-                        },
-
-                        onEdit = { editingTaskId = taskUi.task.id },
-
-                        onDelete = { taskToDeleteId = taskUi.task.id }
-                    )
                     // A7.3 - Pet notes
 
                     item(key = "pet_notes") {
@@ -324,7 +309,11 @@ fun PetDetailScreen(
 
                             onSetReminder = { time ->
                                 onSetReminder(taskUi.task, time)
-                            }
+                            },
+
+                            onEdit = { editingTaskId = taskUi.task.id },
+
+                            onDelete = { taskToDeleteId = taskUi.task.id }
                         )
                     }
                     // Vaccines
