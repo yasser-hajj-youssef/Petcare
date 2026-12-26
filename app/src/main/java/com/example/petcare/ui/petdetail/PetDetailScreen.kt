@@ -3,53 +3,53 @@ package com.example.petcare.ui.petdetail
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.petcare.data.CareTaskEntity
 import com.example.petcare.data.BreedEntity
-import com.example.petcare.ui.components.PetProfileHeader
+import com.example.petcare.data.CareTaskEntity
+import com.example.petcare.data.PetEntity
+import com.example.petcare.data.SupplyEntity
+import com.example.petcare.data.VaccineEntity
 import com.example.petcare.ui.components.BreedInfoCard
 import com.example.petcare.ui.components.PetNotesCard
+import com.example.petcare.ui.components.PetProfileHeader
+import com.example.petcare.ui.theme.PetCareButtonShape
+import com.example.petcare.ui.theme.PetCareDialogShape
 import kotlinx.coroutines.flow.Flow
-import com.example.petcare.data.PetEntity
-import com.example.petcare.data.VaccineEntity
-import com.example.petcare.data.SupplyEntity
+
+// PET DETAIL ROUTE
+
 @Composable
 fun PetDetailRoute(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
     viewModel: PetDetailViewModel = viewModel(
-        factory = PetDetailViewModel.Factory,
+        factory = PetDetailViewModel.Factory
     )
 ) {
-
-    val state by viewModel.uiState
-        .collectAsStateWithLifecycle()
-
-    val isDeleted by viewModel.isDeleted
-        .collectAsStateWithLifecycle()
-
-    val isDeleting by viewModel.isDeleting
-        .collectAsStateWithLifecycle()
-
-    val deleteError by viewModel.deleteError
-        .collectAsStateWithLifecycle()
-
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val isDeleted by viewModel.isDeleted.collectAsStateWithLifecycle()
+    val isDeleting by viewModel.isDeleting.collectAsStateWithLifecycle()
+    val deleteError by viewModel.deleteError.collectAsStateWithLifecycle()
 
     LaunchedEffect(isDeleted) {
-
-        if (isDeleted) {
-
-            onBack()
-        }
+        if (isDeleted) onBack()
     }
-
 
     PetDetailScreen(
         state = state,
@@ -72,6 +72,7 @@ fun PetDetailRoute(
     )
 }
 
+// MAIN PET DETAIL SCREEN
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +95,9 @@ fun PetDetailScreen(
     isDeleting: Boolean,
     deleteError: String?
 ) {
+    val colors = MaterialTheme.colorScheme
+
+    // Dialog states
 
     var showAddDialog by rememberSaveable {
         mutableStateOf(false)
@@ -102,335 +106,458 @@ fun PetDetailScreen(
     var showDeleteDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    var showVaccineDialog by rememberSaveable { mutableStateOf(false) }
-    var editingVaccineId by rememberSaveable { mutableStateOf<String?>(null) }
-    var vaccineToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
-    var showSupplyDialog by rememberSaveable { mutableStateOf(false) }
-    var editingSupplyId by rememberSaveable { mutableStateOf<String?>(null) }
-    var supplyToRefillId by rememberSaveable { mutableStateOf<String?>(null) }
-    var supplyToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
-    var editingTaskId by rememberSaveable { mutableStateOf<String?>(null) }
-    var taskToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var showVaccineDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var editingVaccineId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var vaccineToDeleteId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var showSupplyDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var editingSupplyId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var supplyToRefillId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var supplyToDeleteId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var editingTaskId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var taskToDeleteId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
     Scaffold(
+        containerColor = colors.background,
 
         topBar = {
-
             TopAppBar(
-
                 title = {
                     Text(
-                        (state as? PetDetailUiState.Content)
-                            ?.petName ?: "Pet"
+                        text = "Pet profile",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 },
 
                 navigationIcon = {
-
-                    TextButton(onClick = onBack) {
-                        Text("Back")
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Back"
+                        )
                     }
                 },
 
-                // A7.4 - Edit pet button
-
                 actions = {
-
                     if (state is PetDetailUiState.Content) {
 
-                        TextButton(
+                        IconButton(
                             enabled = !isDeleting,
-
                             onClick = {
                                 onEdit(state.pet.id)
                             }
-
                         ) {
-                            Text("Edit")
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = "Edit pet"
+                            )
                         }
 
-
-                        TextButton(
+                        IconButton(
                             enabled = !isDeleting,
-
                             onClick = {
                                 showDeleteDialog = true
                             }
-
                         ) {
-
-                            Text(
-                                text = "Delete",
-                                color = MaterialTheme.colorScheme.error
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Delete pet",
+                                tint = if (isDeleting)
+                                    colors.onSurface.copy(alpha = 0.38f)
+                                else
+                                    colors.error
                             )
                         }
                     }
-                }
+                },
+
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.background,
+                    titleContentColor = colors.onBackground,
+                    navigationIconContentColor = colors.primary,
+                    actionIconContentColor = colors.primary
+                )
             )
         },
 
-
         floatingActionButton = {
-
             if (state is PetDetailUiState.Content) {
 
                 ExtendedFloatingActionButton(
-
                     onClick = {
                         showAddDialog = true
-                    }
+                    },
 
-                ) {
-                    Text("Add care task")
-                }
+                    icon = {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = null
+                        )
+                    },
+
+                    text = {
+                        Text(
+                            "Add care task",
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+
+                    shape = PetCareButtonShape,
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary
+                )
             }
         }
 
     ) { padding ->
 
         Box(
-            Modifier
-                .padding(padding)
+            modifier = Modifier
                 .fillMaxSize()
+                .padding(padding)
         ) {
-
             when (state) {
 
-                PetDetailUiState.Loading ->
+                // LOADING STATE
 
-                    CircularProgressIndicator(
-                        Modifier.align(Alignment.Center)
+                PetDetailUiState.Loading -> {
+
+                    ProfileLoadingState(
+                        modifier = Modifier.align(Alignment.Center)
                     )
+                }
 
+                // PET NOT FOUND
 
-                PetDetailUiState.NotFound ->
+                PetDetailUiState.NotFound -> {
 
-                    Text(
-                        "This pet no longer exists.",
-                        Modifier.align(Alignment.Center)
+                    ProfileNotFoundState(
+                        onBack = onBack,
+                        modifier = Modifier.align(Alignment.Center)
                     )
+                }
 
+                // PROFILE CONTENT
 
-                is PetDetailUiState.Content -> LazyColumn(
+                is PetDetailUiState.Content -> {
 
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 16.dp,
-                        bottom = 88.dp
-                    ),
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
 
-                    verticalArrangement =
-                        Arrangement.spacedBy(8.dp)
+                        contentPadding = PaddingValues(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 12.dp,
+                            bottom = 104.dp
+                        ),
 
-                ) {
+                        verticalArrangement =
+                            Arrangement.spacedBy(16.dp)
+                    ) {
 
-                    // A7.1 - Pet profile header
+                        // D3 - PET PROFILE
 
-                    item(key = "profile_header") {
+                        item(key = "profile_header") {
+                            PetProfileHeader(
+                                pet = state.pet
+                            )
+                        }
 
-                        PetProfileHeader(
-                            pet = state.pet
-                        )
-                    }
+                        val breedId = state.pet.breedId
 
+                        if (breedId != null) {
 
-                    // A7.2 - Breed information
+                            item(key = "breed_information") {
 
-                    val breedId = state.pet.breedId
+                                val breedFlow = remember(breedId) {
+                                    observeBreed(breedId)
+                                }
 
-                    if (breedId != null) {
+                                val breed by breedFlow
+                                    .collectAsStateWithLifecycle(
+                                        initialValue = null
+                                    )
 
-                        item(key = "breed_information") {
-
-                            val breedFlow = remember(breedId) {
-                                observeBreed(breedId)
-                            }
-
-                            val breed by breedFlow
-                                .collectAsStateWithLifecycle(
-                                    initialValue = null
+                                BreedInfoCard(
+                                    breed = breed,
+                                    breedName = state.pet.breedName
                                 )
+                            }
+                        }
 
-                            BreedInfoCard(
-                                breed = breed,
-                                breedName = state.pet.breedName
+                        item(key = "pet_notes") {
+                            PetNotesCard(
+                                petId = state.pet.id,
+                                savedNotes = state.pet.notes,
+                                onSave = onSaveNotes
                             )
                         }
-                    }
-                    // A7.3 - Pet notes
 
-                    item(key = "pet_notes") {
-
-                        PetNotesCard(
-                            petId = state.pet.id,
-                            savedNotes = state.pet.notes,
-                            onSave = onSaveNotes
-                        )
-                    }
-
-
-                    item(key = "profile_divider") {
-
-                        HorizontalDivider()
-                    }
-
-
-                    // Care tasks
-
-                    item(key = "care_tasks_title") {
-
-                        SectionTitle("Care tasks")
-                    }
-
-
-                    if (state.tasks.isEmpty()) {
-
-                        item(key = "empty_tasks") {
-
-                            Text(
-                                "No care tasks yet. Add one, e.g. Feed, every day."
+                        item(key = "profile_divider") {
+                            HorizontalDivider(
+                                color = colors.outlineVariant
                             )
                         }
-                    }
 
+                        // D4 - CARE TASKS
 
-                    items(
-                        state.tasks,
-                        key = { "task_${it.task.id}" }
+                        item(key = "care_tasks_title") {
 
-                    ) { taskUi ->
-
-                        CareTaskCard(
-                            taskUi = taskUi,
-
-                            onComplete = {
-                                onComplete(taskUi.task)
-                            },
-
-                            onSetReminder = { time ->
-                                onSetReminder(taskUi.task, time)
-                            },
-
-                            onEdit = { editingTaskId = taskUi.task.id },
-
-                            onDelete = { taskToDeleteId = taskUi.task.id }
-                        )
-                    }
-                    // Vaccines
-
-                    item(key = "vaccines_title") {
-                        SectionTitle("Vaccines")
-                    }
-
-                    if (state.vaccines.isEmpty()) {
-                        item(key = "empty_vaccines") {
-                            Text("No vaccines yet. Add the dates from your vet's card.")
+                            CareSectionHeader(
+                                title = "Care tasks",
+                                subtitle = "Manage your pet's daily routine",
+                                count = state.tasks.size
+                            )
                         }
-                    }
 
-                    items(
-                        state.vaccines,
-                        key = { "vaccine_${it.vaccine.id}" }
-                    ) { vaccineUi ->
-                        VaccineRow(
-                            item = vaccineUi,
-                            onEdit = {
-                                editingVaccineId = vaccineUi.vaccine.id
-                                showVaccineDialog = true
-                            },
-                            onDelete = { vaccineToDeleteId = vaccineUi.vaccine.id }
-                        )
-                    }
+                        if (state.tasks.isEmpty()) {
 
-                    item(key = "add_vaccine") {
-                        OutlinedButton(
-                            onClick = {
-                                editingVaccineId = null
-                                showVaccineDialog = true
+                            item(key = "empty_tasks") {
+
+                                CareEmptyState(
+                                    title = "No care tasks yet",
+
+                                    description =
+                                        "Create a routine for feeding, " +
+                                                "grooming and other care activities.",
+
+                                    actionLabel = "Add care task",
+
+                                    onAction = {
+                                        showAddDialog = true
+                                    }
+                                )
                             }
-                        ) {
-                            Text("Add vaccine")
                         }
-                    }
-                    // Supplies
 
-                    item(key = "supplies_title") {
-                        SectionTitle("Supplies")
-                    }
+                        items(
+                            items = state.tasks,
+                            key = { "task_${it.task.id}" }
+                        ) { taskUi ->
 
-                    if (state.supplies.isEmpty()) {
-                        item(key = "empty_supplies") {
-                            Text("No supplies yet. Track food or medication to see when it runs out.")
+                            CareTaskCard(
+                                taskUi = taskUi,
+
+                                onComplete = {
+                                    onComplete(taskUi.task)
+                                },
+
+                                onSetReminder = { time ->
+                                    onSetReminder(taskUi.task, time)
+                                },
+
+                                onEdit = {
+                                    editingTaskId = taskUi.task.id
+                                },
+
+                                onDelete = {
+                                    taskToDeleteId = taskUi.task.id
+                                }
+                            )
                         }
-                    }
 
-                    items(
-                        state.supplies,
-                        key = { "supply_${it.supply.id}" }
-                    ) { supplyUi ->
-                        SupplyRow(
-                            item = supplyUi,
-                            onRefill = { supplyToRefillId = supplyUi.supply.id },
-                            onEdit = {
-                                editingSupplyId = supplyUi.supply.id
-                                showSupplyDialog = true
-                            },
-                            onDelete = { supplyToDeleteId = supplyUi.supply.id }
-                        )
-                    }
+                        // D5 - VACCINES
 
-                    item(key = "add_supply") {
-                        OutlinedButton(
-                            onClick = {
-                                editingSupplyId = null
-                                showSupplyDialog = true
+                        item(key = "vaccines_title") {
+
+                            CareSectionHeader(
+                                title = "Vaccines",
+                                subtitle = "Manage vaccination records",
+                                count = state.vaccines.size
+                            )
+                        }
+
+                        if (state.vaccines.isEmpty()) {
+
+                            item(key = "empty_vaccines") {
+
+                                CareEmptyState(
+                                    title = "No vaccines recorded",
+
+                                    description =
+                                        "Add vaccination dates from " +
+                                                "your veterinarian's records."
+                                )
                             }
-                        ) {
-                            Text("Add supply")
                         }
-                    }
-                    // History
 
-                    item(key = "history_title") {
+                        items(
+                            items = state.vaccines,
+                            key = { "vaccine_${it.vaccine.id}" }
+                        ) { vaccineUi ->
 
-                        SectionTitle("History")
-                    }
+                            VaccineRow(
+                                item = vaccineUi,
 
+                                onEdit = {
+                                    editingVaccineId =
+                                        vaccineUi.vaccine.id
 
-                    if (state.history.isEmpty()) {
+                                    showVaccineDialog = true
+                                },
 
-                        item(key = "empty_history") {
-
-                            Text("Nothing completed yet.")
+                                onDelete = {
+                                    vaccineToDeleteId =
+                                        vaccineUi.vaccine.id
+                                }
+                            )
                         }
-                    }
 
+                        item(key = "add_vaccine") {
 
-                    items(
-                        state.history,
-                        key = { "log_${it.id}" }
+                            ProfileAddButton(
+                                text = "Add vaccine",
 
-                    ) { log ->
+                                onClick = {
+                                    editingVaccineId = null
+                                    showVaccineDialog = true
+                                }
+                            )
+                        }
 
-                        Text(
-                            "${log.title} - ${log.whenLabel}",
+                        // D6 - SUPPLIES
 
-                            style =
-                                MaterialTheme.typography.bodyMedium
-                        )
+                        item(key = "supplies_title") {
+
+                            CareSectionHeader(
+                                title = "Supplies",
+                                subtitle = "Manage food and other essentials",
+                                count = state.supplies.size
+                            )
+                        }
+
+                        if (state.supplies.isEmpty()) {
+
+                            item(key = "empty_supplies") {
+
+                                CareEmptyState(
+                                    title = "No supplies tracked",
+
+                                    description =
+                                        "Track your supplies to estimate " +
+                                                "when they need replenishing."
+                                )
+                            }
+                        }
+
+                        items(
+                            items = state.supplies,
+                            key = { "supply_${it.supply.id}" }
+                        ) { supplyUi ->
+
+                            SupplyRow(
+                                item = supplyUi,
+
+                                onRefill = {
+                                    supplyToRefillId =
+                                        supplyUi.supply.id
+                                },
+
+                                onEdit = {
+                                    editingSupplyId =
+                                        supplyUi.supply.id
+
+                                    showSupplyDialog = true
+                                },
+
+                                onDelete = {
+                                    supplyToDeleteId =
+                                        supplyUi.supply.id
+                                }
+                            )
+                        }
+
+                        item(key = "add_supply") {
+
+                            ProfileAddButton(
+                                text = "Add supply",
+
+                                onClick = {
+                                    editingSupplyId = null
+                                    showSupplyDialog = true
+                                }
+                            )
+                        }
+
+                        // D4 - CARE HISTORY
+
+                        item(key = "history_title") {
+
+                            CareSectionHeader(
+                                title = "Care history",
+                                subtitle = "Keep track of completed activities",
+                                count = state.history.size
+                            )
+                        }
+
+                        if (state.history.isEmpty()) {
+
+                            item(key = "empty_history") {
+
+                                CareEmptyState(
+                                    title = "No activity yet",
+
+                                    description =
+                                        "Completed care tasks will " +
+                                                "appear here automatically."
+                                )
+                            }
+                        }
+
+                        items(
+                            items = state.history,
+                            key = { "log_${it.id}" }
+                        ) { log ->
+
+                            CareHistoryCard(
+                                title = log.title,
+                                whenLabel = log.whenLabel
+                            )
+                        }
                     }
                 }
             }
         }
     }
 
-
-    // Add care task dialog
+    // ADD CARE TASK DIALOG
 
     if (showAddDialog) {
+
         TaskDialog(
             existing = null,
-            onDismiss = { showAddDialog = false },
+
+            onDismiss = {
+                showAddDialog = false
+            },
+
             onConfirm = { title, days ->
                 onAddTask(title, days)
                 showAddDialog = false
@@ -438,14 +565,26 @@ fun PetDetailScreen(
         )
     }
 
-    if (editingTaskId != null && state is PetDetailUiState.Content) {
+    // EDIT CARE TASK DIALOG
+
+    if (
+        editingTaskId != null &&
+        state is PetDetailUiState.Content
+    ) {
         val editing = state.tasks
-            .firstOrNull { it.task.id == editingTaskId }?.task
+            .firstOrNull {
+                it.task.id == editingTaskId
+            }?.task
 
         if (editing != null) {
+
             TaskDialog(
                 existing = editing,
-                onDismiss = { editingTaskId = null },
+
+                onDismiss = {
+                    editingTaskId = null
+                },
+
                 onConfirm = { title, days ->
                     onEditTask(editing, title, days)
                     editingTaskId = null
@@ -454,122 +593,90 @@ fun PetDetailScreen(
         }
     }
 
-    if (taskToDeleteId != null && state is PetDetailUiState.Content) {
+    // DELETE CARE TASK DIALOG
+
+    if (
+        taskToDeleteId != null &&
+        state is PetDetailUiState.Content
+    ) {
         val toDelete = state.tasks
-            .firstOrNull { it.task.id == taskToDeleteId }?.task
+            .firstOrNull {
+                it.task.id == taskToDeleteId
+            }?.task
 
         if (toDelete != null) {
-            AlertDialog(
-                onDismissRequest = { taskToDeleteId = null },
-                title = { Text("Delete task?") },
-                text = {
-                    Text(
-                        "Delete ${toDelete.title}? Its history lines stay in the list."
-                    )
+
+            DeleteConfirmationDialog(
+                title = "Delete task?",
+
+                message =
+                    "Delete ${toDelete.title}?",
+
+                detail =
+                    "Its completed history records will be kept.",
+
+                onDismiss = {
+                    taskToDeleteId = null
                 },
-                confirmButton = {
-                    TextButton(onClick = {
-                        onDeleteTask(toDelete)
-                        taskToDeleteId = null
-                    }) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { taskToDeleteId = null }) { Text("Cancel") }
+
+                onConfirm = {
+                    onDeleteTask(toDelete)
+                    taskToDeleteId = null
                 }
             )
         }
     }
 
+    // DELETE PET DIALOG
+
     if (
         showDeleteDialog &&
         state is PetDetailUiState.Content
     ) {
+        DeleteConfirmationDialog(
+            title = "Delete pet?",
 
-        AlertDialog(
+            message =
+                "Delete ${state.pet.name} and all associated " +
+                        "tasks, vaccines, supplies and history?",
 
-            onDismissRequest = {
+            detail = "This action cannot be undone.",
 
+            isDeleting = isDeleting,
+
+            error = deleteError,
+
+            onDismiss = {
                 if (!isDeleting) {
                     showDeleteDialog = false
                 }
             },
 
-            title = {
-                Text("Delete pet?")
-            },
-
-            text = {
-
-                Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(8.dp)
-                ) {
-
-                    Text(
-                        "Delete ${state.pet.name} and all associated " +
-                                "tasks, vaccines, supplies and history?"
-                    )
-
-                    Text("This action cannot be undone.")
-
-                    if (deleteError != null) {
-
-                        Text(
-                            text = deleteError,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            },
-
-            confirmButton = {
-
-                TextButton(
-
-                    enabled = !isDeleting,
-
-                    onClick = {
-                        onDelete(state.pet)
-                    }
-
-                ) {
-
-                    Text(
-                        text = if (isDeleting)
-                            "Deleting..."
-                        else
-                            "Delete",
-
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-
-            dismissButton = {
-
-                TextButton(
-
-                    enabled = !isDeleting,
-
-                    onClick = {
-                        showDeleteDialog = false
-                    }
-
-                ) {
-                    Text("Cancel")
-                }
+            onConfirm = {
+                onDelete(state.pet)
             }
         )
     }
-    if (showVaccineDialog && state is PetDetailUiState.Content) {
+
+    // ADD / EDIT VACCINE DIALOG
+
+    if (
+        showVaccineDialog &&
+        state is PetDetailUiState.Content
+    ) {
         VaccineDialog(
             petId = state.pet.id,
             species = state.species,
+
             existing = state.vaccines
-                .firstOrNull { it.vaccine.id == editingVaccineId }?.vaccine,
-            onDismiss = { showVaccineDialog = false },
+                .firstOrNull {
+                    it.vaccine.id == editingVaccineId
+                }?.vaccine,
+
+            onDismiss = {
+                showVaccineDialog = false
+            },
+
             onSave = { vaccine ->
                 onSaveVaccine(vaccine)
                 showVaccineDialog = false
@@ -577,35 +684,58 @@ fun PetDetailScreen(
         )
     }
 
-    if (vaccineToDeleteId != null && state is PetDetailUiState.Content) {
+    // DELETE VACCINE DIALOG
+
+    if (
+        vaccineToDeleteId != null &&
+        state is PetDetailUiState.Content
+    ) {
         val toDelete = state.vaccines
-            .firstOrNull { it.vaccine.id == vaccineToDeleteId }?.vaccine
+            .firstOrNull {
+                it.vaccine.id == vaccineToDeleteId
+            }?.vaccine
 
         if (toDelete != null) {
-            AlertDialog(
-                onDismissRequest = { vaccineToDeleteId = null },
-                title = { Text("Delete vaccine?") },
-                text = { Text("Delete ${toDelete.name} for ${state.pet.name}?") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        onDeleteVaccine(toDelete)
-                        vaccineToDeleteId = null
-                    }) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
-                    }
+
+            DeleteConfirmationDialog(
+                title = "Delete vaccine?",
+
+                message =
+                    "Delete ${toDelete.name} for ${state.pet.name}?",
+
+                detail =
+                    "This vaccination record will be removed.",
+
+                onDismiss = {
+                    vaccineToDeleteId = null
                 },
-                dismissButton = {
-                    TextButton(onClick = { vaccineToDeleteId = null }) { Text("Cancel") }
+
+                onConfirm = {
+                    onDeleteVaccine(toDelete)
+                    vaccineToDeleteId = null
                 }
             )
         }
     }
-    if (showSupplyDialog && state is PetDetailUiState.Content) {
+
+    // ADD / EDIT SUPPLY DIALOG
+
+    if (
+        showSupplyDialog &&
+        state is PetDetailUiState.Content
+    ) {
         SupplyDialog(
             petId = state.pet.id,
+
             existing = state.supplies
-                .firstOrNull { it.supply.id == editingSupplyId }?.supply,
-            onDismiss = { showSupplyDialog = false },
+                .firstOrNull {
+                    it.supply.id == editingSupplyId
+                }?.supply,
+
+            onDismiss = {
+                showSupplyDialog = false
+            },
+
             onSave = { supply ->
                 onSaveSupply(supply)
                 showSupplyDialog = false
@@ -613,15 +743,28 @@ fun PetDetailScreen(
         )
     }
 
-    if (supplyToRefillId != null && state is PetDetailUiState.Content) {
+    // REFILL SUPPLY DIALOG
+
+    if (
+        supplyToRefillId != null &&
+        state is PetDetailUiState.Content
+    ) {
         val toRefill = state.supplies
-            .firstOrNull { it.supply.id == supplyToRefillId }?.supply
+            .firstOrNull {
+                it.supply.id == supplyToRefillId
+            }?.supply
 
         if (toRefill != null) {
+
             RefillDialog(
                 supply = toRefill,
-                onDismiss = { supplyToRefillId = null },
+
+                onDismiss = {
+                    supplyToRefillId = null
+                },
+
                 onRefill = { amount ->
+
                     onSaveSupply(
                         toRefill.copy(
                             quantityLeft = amount,
@@ -629,161 +772,301 @@ fun PetDetailScreen(
                             lastNotifiedAt = null
                         )
                     )
+
                     supplyToRefillId = null
                 }
             )
         }
     }
 
-    if (supplyToDeleteId != null && state is PetDetailUiState.Content) {
+    // DELETE SUPPLY DIALOG
+
+    if (
+        supplyToDeleteId != null &&
+        state is PetDetailUiState.Content
+    ) {
         val toDelete = state.supplies
-            .firstOrNull { it.supply.id == supplyToDeleteId }?.supply
+            .firstOrNull {
+                it.supply.id == supplyToDeleteId
+            }?.supply
 
         if (toDelete != null) {
-            AlertDialog(
-                onDismissRequest = { supplyToDeleteId = null },
-                title = { Text("Delete supply?") },
-                text = { Text("Delete ${toDelete.name} for ${state.pet.name}?") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        onDeleteSupply(toDelete)
-                        supplyToDeleteId = null
-                    }) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
-                    }
+
+            DeleteConfirmationDialog(
+                title = "Delete supply?",
+
+                message =
+                    "Delete ${toDelete.name} for ${state.pet.name}?",
+
+                detail =
+                    "This supply will no longer be tracked.",
+
+                onDismiss = {
+                    supplyToDeleteId = null
                 },
-                dismissButton = {
-                    TextButton(onClick = { supplyToDeleteId = null }) { Text("Cancel") }
+
+                onConfirm = {
+                    onDeleteSupply(toDelete)
+                    supplyToDeleteId = null
                 }
             )
         }
     }
 }
 
+// D9 - REUSABLE DELETE CONFIRMATION DIALOG
 
 @Composable
-fun SectionTitle(text: String) {
+private fun DeleteConfirmationDialog(
+    title: String,
+    message: String,
+    detail: String,
+    isDeleting: Boolean = false,
+    error: String? = null,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
 
-    Text(
-        text = text,
+    AlertDialog(
+        onDismissRequest = {
+            if (!isDeleting) onDismiss()
+        },
 
-        style = MaterialTheme.typography.titleSmall,
+        shape = PetCareDialogShape,
+        containerColor = colors.surface,
 
-        modifier = Modifier.padding(top = 8.dp)
+        icon = {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.errorContainer,
+                contentColor = colors.onErrorContainer
+            ) {
+                Box(
+                    modifier = Modifier.size(58.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        },
+
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+        },
+
+        text = {
+            Column(
+                verticalArrangement =
+                    Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurface
+                )
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.errorContainer,
+                    contentColor = colors.onErrorContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement =
+                            Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                if (error != null) {
+                    Text(
+                        text = error,
+                        color = colors.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        },
+
+        confirmButton = {
+            Button(
+                enabled = !isDeleting,
+                onClick = onConfirm,
+                shape = PetCareButtonShape,
+
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError
+                )
+            ) {
+                if (isDeleting) {
+
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.onSurfaceVariant
+                    )
+
+                    Spacer(Modifier.width(8.dp))
+                }
+
+                Text(
+                    if (isDeleting) "Deleting..." else "Delete"
+                )
+            }
+        },
+
+        dismissButton = {
+            TextButton(
+                enabled = !isDeleting,
+                onClick = onDismiss
+            ) {
+                Text("Cancel")
+            }
+        }
     )
 }
 
+// D9 - PROFILE LOADING STATE
+
 @Composable
-fun CareTaskCard(
-    taskUi: CareTaskUi,
-    onComplete: () -> Unit,
-    onSetReminder: (String?) -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
+private fun ProfileLoadingState(
+    modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
 
-    var showTimePicker by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-    val reminderTime = taskUi.task.reminderTime
-
-    Card(
-        Modifier.fillMaxWidth()
+    Column(
+        modifier = modifier.padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(42.dp),
+            color = colors.primary,
+            strokeWidth = 4.dp
+        )
 
-        Column(
-            Modifier.padding(16.dp),
-
-            verticalArrangement =
-                Arrangement.spacedBy(4.dp)
-
-        ) {
-
-            Text(
-                taskUi.task.title,
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                taskUi.frequencyLabel,
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            Text(
-                taskUi.lastDoneLabel,
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            Text(
-                taskUi.nextDueLabel,
-
-                style = MaterialTheme.typography.bodySmall,
-
-                color = if (taskUi.isDue)
-                    MaterialTheme.colorScheme.error
-                else
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Text(
-                    "Reminder: ${reminderTime ?: "Off"}",
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.weight(1f)
-                )
-
-                TextButton(onClick = { showTimePicker = true }) {
-                    Text(if (reminderTime == null) "Set time" else "Change")
-                }
-
-                if (reminderTime != null) {
-                    TextButton(onClick = { onSetReminder(null) }) {
-                        Text("Off")
-                    }
-                }
-            }
-
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                TextButton(onClick = onEdit) {
-                    Text("Edit")
-                }
-
-                TextButton(onClick = onDelete) {
-                    Text(
-                        "Delete",
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-
-                Spacer(Modifier.weight(1f))
-
-                Button(onClick = onComplete) {
-                    Text("Mark done")
-                }
-            }
-        }
-    }
-
-    if (showTimePicker) {
-
-        ReminderTimeDialog(
-            current = reminderTime,
-            onDismiss = { showTimePicker = false },
-            onConfirm = { time ->
-                onSetReminder(time)
-                showTimePicker = false
-            }
+        Text(
+            text = "Loading pet profile...",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
         )
     }
+}
+
+// D9 - PET NOT FOUND STATE
+
+@Composable
+private fun ProfileNotFoundState(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Column(
+        modifier = modifier.padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer
+        ) {
+            Box(
+                modifier = Modifier.size(76.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Info,
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+        }
+
+        Text(
+            text = "Pet not found",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = "This pet no longer exists.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Button(
+            onClick = onBack,
+            shape = PetCareButtonShape
+        ) {
+            Text("Back to my pets")
+        }
+    }
+}
+
+// REUSABLE ADD BUTTON
+
+@Composable
+private fun ProfileAddButton(
+    text: String,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        shape = PetCareButtonShape
+    ) {
+        Icon(
+            Icons.Default.Add,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp)
+        )
+
+        Spacer(Modifier.width(8.dp))
+
+        Text(text)
+    }
+}
+
+// EXISTING SECTION TITLE HELPER
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(
+            top = 12.dp,
+            bottom = 4.dp
+        )
+    )
 }

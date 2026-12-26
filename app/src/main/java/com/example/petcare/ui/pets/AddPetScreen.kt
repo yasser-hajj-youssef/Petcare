@@ -1,25 +1,45 @@
+
 package com.example.petcare.ui.pets
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.petcare.data.BreedEntity
 import com.example.petcare.data.PetEntity
+import com.example.petcare.ui.theme.PetCareCardShape
+import com.example.petcare.ui.theme.PetCareButtonShape
+import com.example.petcare.ui.theme.PetCareInputShape
 import kotlinx.coroutines.flow.Flow
 
 
 val SPECIES = listOf("Dog", "Cat", "Bird", "Other")
 
+
+// ==========================================
+// ADD PET ROUTE
+// ==========================================
 
 @Composable
 fun AddPetRoute(
@@ -29,7 +49,10 @@ fun AddPetRoute(
     )
 ) {
 
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.uiState
+        .collectAsStateWithLifecycle()
+
+    val colors = MaterialTheme.colorScheme
 
     LaunchedEffect(state.saved) {
         if (state.saved) onDone()
@@ -39,28 +62,60 @@ fun AddPetRoute(
 
         state.isLoading -> {
 
-            Box(
+            Surface(
                 modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+                color = colors.background
             ) {
-                CircularProgressIndicator()
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator()
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Text(
+                        "Loading pet information...",
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
         }
 
         state.notFound -> {
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = colors.background
             ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(48.dp)
+                    )
 
-                Text("Pet not found")
+                    Spacer(Modifier.height(16.dp))
 
-                Button(onClick = onDone) {
-                    Text("Back")
+                    Text(
+                        "Pet not found",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Button(
+                        onClick = onDone,
+                        shape = PetCareButtonShape
+                    ) {
+                        Text("Back")
+                    }
                 }
             }
         }
@@ -83,6 +138,10 @@ fun AddPetRoute(
 }
 
 
+// ==========================================
+// PROFESSIONAL ADD / EDIT PET SCREEN
+// ==========================================
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPetScreen(
@@ -97,7 +156,9 @@ fun AddPetScreen(
     error: String? = null
 ) {
 
-    // Determine the initial species
+    val colors = MaterialTheme.colorScheme
+
+    // Existing initial species logic
 
     val initialSpecies = SPECIES
         .firstOrNull {
@@ -110,7 +171,9 @@ fun AddPetScreen(
         ?: if (existingPet == null) "Dog" else "Other"
 
 
-    // Form values
+    // ==========================================
+    // EXISTING FORM STATE
+    // ==========================================
 
     var name by rememberSaveable(existingPet?.id) {
         mutableStateOf(existingPet?.name ?: "")
@@ -156,7 +219,9 @@ fun AddPetScreen(
     }
 
 
-    // Validation
+    // ==========================================
+    // EXISTING VALIDATION
+    // ==========================================
 
     val nameError = validatePetName(name)
 
@@ -169,261 +234,507 @@ fun AddPetScreen(
         species == "Dog" || species == "Cat"
 
 
+    // ==========================================
+    // MAIN SCREEN
+    // ==========================================
+
     Scaffold(
+
+        containerColor = colors.background,
+
         topBar = {
 
             TopAppBar(
+
                 title = {
+
                     Text(
-                        if (isEditMode)
+                        text = if (isEditMode)
                             "Edit pet"
                         else
-                            "Add a pet"
+                            "Add a pet",
+
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
-                }
+                },
+
+                navigationIcon = {
+
+                    IconButton(
+                        onClick = onCancel,
+                        enabled = !isSaving
+                    ) {
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                },
+
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.background,
+                    navigationIconContentColor = colors.primary,
+                    titleContentColor = colors.onBackground
+                )
             )
         }
 
     ) { padding ->
 
         Column(
+
             modifier = Modifier
+                .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-                .fillMaxWidth(),
+                .padding(
+                    horizontal = 20.dp,
+                    vertical = 12.dp
+                ),
 
-            verticalArrangement =
-                Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+
         ) {
 
-            // Pet name
 
-            OutlinedTextField(
-                value = name,
+            // ==========================================
+            // PROFESSIONAL FORM HEADER
+            // ==========================================
 
-                onValueChange = {
-                    name = it
-                },
-
-                label = {
-                    Text("Name")
-                },
-
-                singleLine = true,
-
-                isError = showErrors && nameError != null,
-
-                supportingText = {
-                    if (showErrors && nameError != null) {
-                        Text(nameError)
-                    }
-                },
-
-                modifier = Modifier.fillMaxWidth()
+            PetFormHeader(
+                isEditMode = isEditMode
             )
 
 
-            // Species selection
+            // ==========================================
+            // BASIC INFORMATION
+            // ==========================================
 
-            Text(
-                "Species",
-                style = MaterialTheme.typography.labelLarge
-            )
-
-            Row(
-                horizontalArrangement =
-                    Arrangement.spacedBy(8.dp)
+            PetFormCard(
+                title = "Basic information",
+                subtitle = "Tell us about your companion"
             ) {
 
-                SPECIES.forEach { option ->
-
-                    FilterChip(
-                        selected = species == option,
-
-                        onClick = {
-
-                            if (species != option) {
-
-                                species = option
-
-                                breedId = null
-                                breedName = null
-                                query = ""
-                                showBreedPicker = false
-                            }
-                        },
-
-                        label = {
-                            Text(option)
-                        }
-                    )
-                }
-            }
-
-
-            // Custom species
-
-            if (species == "Other") {
-
                 OutlinedTextField(
-                    value = otherSpecies,
+
+                    value = name,
 
                     onValueChange = {
-                        otherSpecies = it
+                        name = it
                     },
 
                     label = {
-                        Text("What kind of pet?")
+                        Text("Pet name")
+                    },
+
+                    placeholder = {
+                        Text("e.g. Bella")
+                    },
+
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = null
+                        )
                     },
 
                     singleLine = true,
 
-                    isError = showErrors && otherError,
+                    shape = PetCareInputShape,
+
+                    isError = showErrors && nameError != null,
 
                     supportingText = {
-                        if (showErrors && otherError) {
-                            Text("Species is required")
+
+                        if (showErrors && nameError != null) {
+
+                            Text(nameError)
+
+                        } else {
+
+                            Text("Required")
                         }
                     },
 
                     modifier = Modifier.fillMaxWidth()
                 )
-            }
 
-
-            // Breed selection for Dog and Cat
-
-            if (supportsBreeds) {
 
                 Text(
-                    "Breed (optional)",
-                    style = MaterialTheme.typography.labelLarge
+                    text = "Species",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
                 )
 
-                OutlinedButton(
-                    onClick = {
-
-                        query = ""
-                        showBreedPicker = true
-                    },
-
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-
-                    Text(
-                        breedName ?: "Select breed"
-                    )
-                }
-            }
-
-
-            // Birth year
-
-            OutlinedTextField(
-                value = birthYear,
-
-                onValueChange = {
-
-                    birthYear = it
-                        .filter(Char::isDigit)
-                        .take(4)
-                },
-
-                label = {
-                    Text("Birth year (optional)")
-                },
-
-                singleLine = true,
-
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                ),
-
-                isError = showErrors && yearError != null,
-
-                supportingText = {
-                    if (showErrors && yearError != null) {
-                        Text(yearError)
-                    }
-                },
-
-                modifier = Modifier.fillMaxWidth()
-            )
-
-
-            // Saving errors
-
-            if (error != null) {
 
                 Text(
-                    text = error,
-                    color = MaterialTheme.colorScheme.error
+                    text = "Choose your pet's species",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
                 )
-            }
 
 
-            // Cancel and Save buttons
+                // Species selection grid
 
-            Row(
-                horizontalArrangement =
-                    Arrangement.spacedBy(8.dp)
-            ) {
+                SPECIES.chunked(2).forEach { options ->
 
-                OutlinedButton(
-                    onClick = onCancel,
-                    enabled = !isSaving
-                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement =
+                            Arrangement.spacedBy(10.dp)
+                    ) {
 
-                    Text("Cancel")
-                }
+                        options.forEach { option ->
 
+                            SpeciesOptionCard(
 
-                Button(
-                    enabled = !isSaving,
+                                species = option,
 
-                    onClick = {
+                                selected = species == option,
 
-                        showErrors = true
+                                modifier = Modifier.weight(1f),
 
-                        if (
-                            nameError == null &&
-                            yearError == null &&
-                            !otherError
-                        ) {
+                                onClick = {
 
-                            val finalSpecies =
-                                if (species == "Other")
-                                    otherSpecies.trim()
-                                else
-                                    species
+                                    if (species != option) {
 
-                            onSave(
-                                name,
-                                finalSpecies,
-                                birthYear.toIntOrNull(),
-                                if (supportsBreeds) breedId else null,
-                                if (supportsBreeds) breedName else null
+                                        species = option
+
+                                        breedId = null
+                                        breedName = null
+                                        query = ""
+                                        showBreedPicker = false
+                                    }
+                                }
                             )
                         }
                     }
+                }
 
-                ) {
 
-                    Text(
-                        when {
-                            isSaving -> "Saving..."
-                            isEditMode -> "Save changes"
-                            else -> "Save pet"
-                        }
+                // ==========================================
+                // CUSTOM SPECIES
+                // ==========================================
+
+                if (species == "Other") {
+
+                    OutlinedTextField(
+
+                        value = otherSpecies,
+
+                        onValueChange = {
+                            otherSpecies = it
+                        },
+
+                        label = {
+                            Text("What kind of pet?")
+                        },
+
+                        placeholder = {
+                            Text("e.g. Rabbit")
+                        },
+
+                        singleLine = true,
+
+                        shape = PetCareInputShape,
+
+                        isError = showErrors && otherError,
+
+                        supportingText = {
+
+                            if (showErrors && otherError) {
+
+                                Text("Species is required")
+                            }
+                        },
+
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
+
+
+            // ==========================================
+            // ADDITIONAL INFORMATION
+            // ==========================================
+
+            PetFormCard(
+                title = "Additional details",
+                subtitle = "Personalize your pet's profile"
+            ) {
+
+
+                // Breed selection
+
+                if (supportsBreeds) {
+
+                    Text(
+                        text = "Breed (optional)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+
+                    OutlinedButton(
+
+                        onClick = {
+
+                            query = ""
+                            showBreedPicker = true
+                        },
+
+                        shape = PetCareInputShape,
+
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp),
+
+                        contentPadding = PaddingValues(
+                            horizontal = 16.dp,
+                            vertical = 12.dp
+                        )
+
+                    ) {
+
+                        Text(
+
+                            text = breedName ?: "Select breed",
+
+                            modifier = Modifier.weight(1f),
+
+                            color = if (breedName == null)
+                                colors.onSurfaceVariant
+                            else
+                                colors.onSurface
+                        )
+
+
+                        Icon(
+                            Icons.Default.KeyboardArrowDown,
+                            contentDescription = "Select breed"
+                        )
+                    }
+
+
+                    Text(
+                        text = "You can leave the breed unknown.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+
+
+                    HorizontalDivider(
+                        color = colors.outlineVariant
+                    )
+                }
+
+
+                // Birth year
+
+                OutlinedTextField(
+
+                    value = birthYear,
+
+                    onValueChange = {
+
+                        birthYear = it
+                            .filter(Char::isDigit)
+                            .take(4)
+                    },
+
+                    label = {
+                        Text("Birth year (optional)")
+                    },
+
+                    placeholder = {
+                        Text("e.g. 2023")
+                    },
+
+                    leadingIcon = {
+
+                        Icon(
+                            Icons.Default.DateRange,
+                            contentDescription = null
+                        )
+                    },
+
+                    singleLine = true,
+
+                    shape = PetCareInputShape,
+
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
+
+                    isError = showErrors && yearError != null,
+
+                    supportingText = {
+
+                        if (showErrors && yearError != null) {
+
+                            Text(yearError)
+
+                        } else {
+
+                            Text("Leave empty if unknown.")
+                        }
+                    },
+
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+
+            // ==========================================
+            // SAVING ERROR
+            // ==========================================
+
+            if (error != null) {
+
+                Surface(
+
+                    modifier = Modifier.fillMaxWidth(),
+
+                    shape = RoundedCornerShape(14.dp),
+
+                    color = colors.errorContainer,
+
+                    contentColor = colors.onErrorContainer
+
+                ) {
+
+                    Row(
+
+                        modifier = Modifier.padding(16.dp),
+
+                        horizontalArrangement =
+                            Arrangement.spacedBy(10.dp),
+
+                        verticalAlignment = Alignment.CenterVertically
+
+                    ) {
+
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null
+                        )
+
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+
+
+            // ==========================================
+            // SAVE BUTTON
+            // ==========================================
+
+            Button(
+
+                enabled = !isSaving,
+
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp),
+
+                shape = PetCareButtonShape,
+
+                onClick = {
+
+                    showErrors = true
+
+                    if (
+                        nameError == null &&
+                        yearError == null &&
+                        !otherError
+                    ) {
+
+                        val finalSpecies =
+                            if (species == "Other")
+                                otherSpecies.trim()
+                            else
+                                species
+
+                        onSave(
+                            name,
+                            finalSpecies,
+                            birthYear.toIntOrNull(),
+                            if (supportsBreeds) breedId else null,
+                            if (supportsBreeds) breedName else null
+                        )
+                    }
+                }
+
+            ) {
+
+                if (isSaving) {
+
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.onPrimary
+                    )
+
+                } else {
+
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = null
+                    )
+                }
+
+
+                Spacer(Modifier.width(10.dp))
+
+
+                Text(
+
+                    text = when {
+
+                        isSaving -> "Saving..."
+
+                        isEditMode -> "Save changes"
+
+                        else -> "Save pet"
+                    },
+
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+
+            // Cancel button
+
+            OutlinedButton(
+
+                onClick = onCancel,
+
+                enabled = !isSaving,
+
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+
+                shape = PetCareButtonShape
+
+            ) {
+
+                Text("Cancel")
+            }
+
+
+            Spacer(Modifier.height(12.dp))
         }
     }
 
 
-    // Breed picker bottom sheet
+    // ==========================================
+    // EXISTING BREED PICKER LOGIC
+    // ==========================================
 
     if (showBreedPicker && supportsBreeds) {
 
@@ -440,8 +751,11 @@ fun AddPetScreen(
         }
 
         BreedPicker(
+
             breeds = breeds,
+
             filteredBreeds = filteredBreeds,
+
             query = query,
 
             onQueryChange = {
@@ -462,5 +776,264 @@ fun AddPetScreen(
                 showBreedPicker = false
             }
         )
+    }
+}
+
+
+// ==========================================
+// PROFESSIONAL FORM HEADER
+// ==========================================
+
+@Composable
+private fun PetFormHeader(
+    isEditMode: Boolean
+) {
+
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+
+        modifier = Modifier.fillMaxWidth(),
+
+        shape = PetCareCardShape,
+
+        color = colors.primaryContainer,
+
+        contentColor = colors.onPrimaryContainer
+
+    ) {
+
+        Column(
+
+            modifier = Modifier.padding(24.dp),
+
+            horizontalAlignment = Alignment.CenterHorizontally,
+
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+
+        ) {
+
+            Surface(
+
+                shape = RoundedCornerShape(20.dp),
+
+                color = colors.primary,
+
+                contentColor = colors.onPrimary
+
+            ) {
+
+                Box(
+
+                    modifier = Modifier.size(64.dp),
+
+                    contentAlignment = Alignment.Center
+
+                ) {
+
+                    Icon(
+                        Icons.Default.Favorite,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+
+
+            Text(
+
+                text = if (isEditMode)
+                    "Update your companion"
+                else
+                    "Meet your companion",
+
+                style = MaterialTheme.typography.headlineSmall,
+
+                fontWeight = FontWeight.Bold,
+
+                textAlign = TextAlign.Center
+            )
+
+
+            Text(
+
+                text = if (isEditMode)
+                    "Keep your pet's information up to date."
+                else
+                    "A little information for a lifetime of care.",
+
+                style = MaterialTheme.typography.bodyMedium,
+
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+
+// ==========================================
+// REUSABLE FORM SECTION
+// ==========================================
+
+@Composable
+private fun PetFormCard(
+    title: String,
+    subtitle: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+
+    val colors = MaterialTheme.colorScheme
+
+    OutlinedCard(
+
+        modifier = Modifier.fillMaxWidth(),
+
+        shape = PetCareCardShape,
+
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = colors.surface
+        ),
+
+        border = BorderStroke(
+            1.dp,
+            colors.outlineVariant
+        )
+
+    ) {
+
+        Column(
+
+            modifier = Modifier.padding(18.dp),
+
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+
+        ) {
+
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+
+            HorizontalDivider(
+                color = colors.outlineVariant
+            )
+
+            content()
+        }
+    }
+}
+
+
+// ==========================================
+// SPECIES SELECTION CARD
+// ==========================================
+
+@Composable
+private fun SpeciesOptionCard(
+    species: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+
+    val colors = MaterialTheme.colorScheme
+
+    val symbol = when (species) {
+
+        "Dog" -> "🐶"
+
+        "Cat" -> "🐱"
+
+        "Bird" -> "🐦"
+
+        else -> "🐾"
+    }
+
+    OutlinedCard(
+
+        onClick = onClick,
+
+        modifier = modifier,
+
+        shape = RoundedCornerShape(16.dp),
+
+        colors = CardDefaults.outlinedCardColors(
+
+            containerColor = if (selected)
+                colors.primaryContainer
+            else
+                colors.surface
+        ),
+
+        border = BorderStroke(
+
+            width = if (selected) 2.dp else 1.dp,
+
+            color = if (selected)
+                colors.primary
+            else
+                colors.outlineVariant
+        )
+
+    ) {
+
+        Column(
+
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+
+        ) {
+
+            Row(
+
+                modifier = Modifier.fillMaxWidth(),
+
+                verticalAlignment = Alignment.CenterVertically
+
+            ) {
+
+                Text(
+                    text = symbol,
+                    style = MaterialTheme.typography.headlineMedium
+                )
+
+                Spacer(Modifier.weight(1f))
+
+                if (selected) {
+
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = "Selected",
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+
+            Text(
+
+                text = species,
+
+                style = MaterialTheme.typography.titleSmall,
+
+                fontWeight = FontWeight.SemiBold,
+
+                color = if (selected)
+                    colors.onPrimaryContainer
+                else
+                    colors.onSurface
+            )
+        }
     }
 }
