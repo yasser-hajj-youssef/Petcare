@@ -1,4 +1,3 @@
-
 package com.example.petcare.ui.pets
 
 import androidx.compose.foundation.BorderStroke
@@ -24,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.petcare.data.CareTaskEntity
 import com.example.petcare.data.PetEntity
+import com.example.petcare.data.VaccineEntity
 import com.example.petcare.ui.components.PetAvatar
 import com.example.petcare.ui.theme.PetCareCardShape
 import com.example.petcare.ui.theme.PetCareButtonShape
@@ -63,7 +63,8 @@ fun PetsRoute(
         onAddPet = onAddPet,
         onOpenPet = onOpenPet,
         onOpenSettings = onOpenSettings,
-        onMarkDone = todayViewModel::markDone
+        onMarkDone = todayViewModel::markDone,
+        onCompleteVaccine = todayViewModel::completeVaccine
     )
 }
 
@@ -80,7 +81,8 @@ fun PetsScreen(
     onAddPet: () -> Unit,
     onOpenPet: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    onMarkDone: (CareTaskEntity) -> Unit
+    onMarkDone: (CareTaskEntity) -> Unit,
+    onCompleteVaccine: (VaccineEntity, Long) -> Unit
 ) {
 
     val colors = MaterialTheme.colorScheme
@@ -90,6 +92,7 @@ fun PetsScreen(
         containerColor = colors.background,
 
         topBar = {
+
             DashboardTopBar(
                 onOpenSettings = onOpenSettings
             )
@@ -110,6 +113,7 @@ fun PetsScreen(
                     shape = PetCareButtonShape,
 
                     icon = {
+
                         Icon(
                             imageVector = Icons.Filled.Add,
                             contentDescription = null
@@ -136,9 +140,11 @@ fun PetsScreen(
                 PetsUiState.Loading -> {
 
                     CircularProgressIndicator(
+
                         modifier = Modifier.align(
                             Alignment.Center
                         ),
+
                         color = colors.primary
                     )
                 }
@@ -146,9 +152,11 @@ fun PetsScreen(
                 PetsUiState.Empty -> {
 
                     EmptyPetsContent(
+
                         modifier = Modifier.align(
                             Alignment.Center
                         ),
+
                         onAddPet = onAddPet
                     )
                 }
@@ -187,7 +195,8 @@ fun PetsScreen(
                         dueTodaySection(
                             todayItems = todayItems,
                             onOpenPet = onOpenPet,
-                            onMarkDone = onMarkDone
+                            onMarkDone = onMarkDone,
+                            onCompleteVaccine = onCompleteVaccine
                         )
 
                         item(key = "pets_section_title") {
@@ -239,14 +248,23 @@ private fun DashboardTopBar(
         title = {
 
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+
+                verticalAlignment =
+                    Alignment.CenterVertically,
+
+                horizontalArrangement =
+                    Arrangement.spacedBy(10.dp)
+
             ) {
 
                 Surface(
+
                     modifier = Modifier.size(40.dp),
+
                     shape = MaterialTheme.shapes.medium,
+
                     color = colors.primary
+
                 ) {
 
                     Box(
@@ -273,13 +291,18 @@ private fun DashboardTopBar(
         actions = {
 
             Surface(
+
                 modifier = Modifier.padding(end = 16.dp),
+
                 shape = CircleShape,
+
                 color = colors.surface,
+
                 border = BorderStroke(
                     1.dp,
                     colors.outlineVariant
                 )
+
             ) {
 
                 IconButton(
@@ -353,7 +376,8 @@ private fun CareOverviewCard(
 
             modifier = Modifier.padding(22.dp),
 
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement =
+                Arrangement.spacedBy(18.dp)
 
         ) {
 
@@ -361,9 +385,11 @@ private fun CareOverviewCard(
 
                 modifier = Modifier.fillMaxWidth(),
 
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment =
+                    Alignment.CenterVertically,
 
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement =
+                    Arrangement.SpaceBetween
 
             ) {
 
@@ -404,7 +430,9 @@ private fun CareOverviewCard(
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = 22.dp),
+
                     value = dueCount.toString(),
+
                     label = "Due today"
                 )
             }
@@ -414,12 +442,15 @@ private fun CareOverviewCard(
             )
 
             Text(
+
                 text = if (dueCount == 0) {
                     "You're all caught up with today's care!"
                 } else {
                     "Every little moment of care matters."
                 },
+
                 style = MaterialTheme.typography.bodySmall,
+
                 color = colors.onPrimary.copy(alpha = 0.9f)
             )
         }
@@ -435,8 +466,12 @@ private fun OverviewStat(
 ) {
 
     Column(
+
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+
+        verticalArrangement =
+            Arrangement.spacedBy(3.dp)
+
     ) {
 
         Text(
@@ -470,9 +505,11 @@ private fun PetsSectionHeader(
             .fillMaxWidth()
             .padding(top = 6.dp),
 
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment =
+            Alignment.CenterVertically,
 
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement =
+            Arrangement.SpaceBetween
 
     ) {
 
@@ -482,12 +519,15 @@ private fun PetsSectionHeader(
         )
 
         Text(
+
             text = if (count == 1) {
                 "1 companion"
             } else {
                 "$count companions"
             },
+
             style = MaterialTheme.typography.labelMedium,
+
             color = MaterialTheme.colorScheme.primary
         )
     }
@@ -531,9 +571,11 @@ fun PetRow(
                 .fillMaxWidth()
                 .padding(16.dp),
 
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment =
+                Alignment.CenterVertically,
 
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement =
+                Arrangement.spacedBy(14.dp)
 
         ) {
 
@@ -548,7 +590,8 @@ fun PetRow(
 
                 modifier = Modifier.weight(1f),
 
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement =
+                    Arrangement.spacedBy(5.dp)
 
             ) {
 
@@ -582,8 +625,11 @@ fun PetRow(
                 if (pet.birthYear != null) {
 
                     Surface(
+
                         shape = MaterialTheme.shapes.small,
+
                         color = colors.primaryContainer
+
                     ) {
 
                         Text(
@@ -630,16 +676,22 @@ private fun EmptyPetsContent(
             .fillMaxWidth()
             .padding(32.dp),
 
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment =
+            Alignment.CenterHorizontally,
 
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement =
+            Arrangement.spacedBy(16.dp)
 
     ) {
 
         Surface(
+
             modifier = Modifier.size(112.dp),
+
             shape = CircleShape,
+
             color = colors.primaryContainer
+
         ) {
 
             Box(
@@ -663,13 +715,15 @@ private fun EmptyPetsContent(
         )
 
         Text(
-            text = "Add your first companion and keep all their care in one beautiful place.",
+            text = "Add your first companion to keep all their care in one beautiful place.",
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(
+            modifier = Modifier.height(4.dp)
+        )
 
         Button(
 
@@ -688,7 +742,9 @@ private fun EmptyPetsContent(
                 contentDescription = null
             )
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(
+                modifier = Modifier.width(8.dp)
+            )
 
             Text("Add your first pet")
         }

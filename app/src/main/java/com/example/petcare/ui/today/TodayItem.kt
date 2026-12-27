@@ -4,6 +4,7 @@ import com.example.petcare.data.CareTaskEntity
 import com.example.petcare.data.SupplyReminderRow
 import com.example.petcare.data.TaskReminderRow
 import com.example.petcare.data.VaccineReminderRow
+import com.example.petcare.data.VaccineEntity
 import com.example.petcare.ui.petdetail.DueLevel
 import com.example.petcare.ui.petdetail.daysUntil
 import com.example.petcare.ui.petdetail.epochDayToLabel
@@ -20,7 +21,8 @@ data class TodayItem(
     val detail: String,
     val badge: String,
     val level: DueLevel,
-    val task: CareTaskEntity? = null   // only set for tasks: needed for Mark done
+    val task: CareTaskEntity? = null,
+    val vaccine: VaccineEntity? = null
 )
 
 fun buildTodayItems(
@@ -30,12 +32,18 @@ fun buildTodayItems(
     now: Long,
     zone: ZoneId = ZoneId.systemDefault()
 ): List<TodayItem> {
-    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+
+    val today = Instant.ofEpochMilli(now)
+        .atZone(zone)
+        .toLocalDate()
+
     val result = mutableListOf<TodayItem>()
 
-    // Tasks: nextDue <= now (a never-done task is due)
+    // Care tasks
     for (row in tasks) {
+
         val ui = row.task.toUi(now)
+
         if (ui.isDue) {
             result += TodayItem(
                 key = "task:${row.task.id}",
@@ -50,10 +58,13 @@ fun buildTodayItems(
         }
     }
 
-    // Vaccines: daysLeft <= 0 (due today or overdue)
+    // Vaccines
     for (row in vaccines) {
+
         if (daysUntil(row.vaccine.nextDueOn, today) <= 0) {
+
             val ui = row.vaccine.toUi(today)
+
             result += TodayItem(
                 key = "vaccine:${row.vaccine.id}",
                 petId = row.vaccine.petId,
@@ -61,16 +72,22 @@ fun buildTodayItems(
                 title = "${row.vaccine.name} vaccine",
                 detail = "Next due ${epochDayToLabel(row.vaccine.nextDueOn)}",
                 badge = ui.badgeLabel,
-                level = ui.level
+                level = ui.level,
+                vaccine = row.vaccine
             )
         }
     }
 
-    // Supplies: daysLeft <= 0 (runs out today, or already ran out)
+    // Supplies
     for (row in supplies) {
-        val runOut = row.supply.runOutDay(now, zone) ?: continue
+
+        val runOut = row.supply.runOutDay(now, zone)
+            ?: continue
+
         if (daysUntil(runOut.toEpochDay(), today) <= 0) {
+
             val ui = row.supply.toUi(now, today)
+
             result += TodayItem(
                 key = "supply:${row.supply.id}",
                 petId = row.supply.petId,
