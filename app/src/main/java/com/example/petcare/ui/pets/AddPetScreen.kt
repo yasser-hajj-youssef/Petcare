@@ -1,4 +1,3 @@
-
 package com.example.petcare.ui.pets
 
 import androidx.compose.foundation.BorderStroke
@@ -33,9 +32,7 @@ import com.example.petcare.ui.theme.PetCareButtonShape
 import com.example.petcare.ui.theme.PetCareInputShape
 import kotlinx.coroutines.flow.Flow
 
-
 val SPECIES = listOf("Dog", "Cat", "Bird", "Other")
-
 
 // ==========================================
 // ADD PET ROUTE
@@ -48,7 +45,6 @@ fun AddPetRoute(
         factory = AddPetViewModel.Factory
     )
 ) {
-
     val state by viewModel.uiState
         .collectAsStateWithLifecycle()
 
@@ -59,9 +55,7 @@ fun AddPetRoute(
     }
 
     when {
-
         state.isLoading -> {
-
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = colors.background
@@ -84,7 +78,6 @@ fun AddPetRoute(
         }
 
         state.notFound -> {
-
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = colors.background
@@ -121,7 +114,6 @@ fun AddPetRoute(
         }
 
         else -> {
-
             AddPetScreen(
                 isSaving = state.isSaving,
                 onSave = viewModel::save,
@@ -137,9 +129,8 @@ fun AddPetRoute(
     }
 }
 
-
 // ==========================================
-// PROFESSIONAL ADD / EDIT PET SCREEN
+// ADD / EDIT PET SCREEN
 // ==========================================
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,10 +146,7 @@ fun AddPetScreen(
     isEditMode: Boolean = false,
     error: String? = null
 ) {
-
     val colors = MaterialTheme.colorScheme
-
-    // Existing initial species logic
 
     val initialSpecies = SPECIES
         .firstOrNull {
@@ -170,9 +158,8 @@ fun AddPetScreen(
         }
         ?: if (existingPet == null) "Dog" else "Other"
 
-
     // ==========================================
-    // EXISTING FORM STATE
+    // FORM STATE
     // ==========================================
 
     var name by rememberSaveable(existingPet?.id) {
@@ -214,14 +201,21 @@ fun AddPetScreen(
         mutableStateOf("")
     }
 
-    var showErrors by rememberSaveable {
+    // ==========================================
+    // LIVE VALIDATION STATE
+    // ==========================================
+
+    var nameTouched by rememberSaveable(existingPet?.id) {
         mutableStateOf(false)
     }
 
+    var yearTouched by rememberSaveable(existingPet?.id) {
+        mutableStateOf(false)
+    }
 
-    // ==========================================
-    // EXISTING VALIDATION
-    // ==========================================
+    var otherTouched by rememberSaveable(existingPet?.id) {
+        mutableStateOf(false)
+    }
 
     val nameError = validatePetName(name)
 
@@ -233,21 +227,21 @@ fun AddPetScreen(
     val supportsBreeds =
         species == "Dog" || species == "Cat"
 
+    val isFormValid =
+        nameError == null &&
+                yearError == null &&
+                !otherError
 
     // ==========================================
     // MAIN SCREEN
     // ==========================================
 
     Scaffold(
-
         containerColor = colors.background,
 
         topBar = {
-
             TopAppBar(
-
                 title = {
-
                     Text(
                         text = if (isEditMode)
                             "Edit pet"
@@ -260,7 +254,6 @@ fun AddPetScreen(
                 },
 
                 navigationIcon = {
-
                     IconButton(
                         onClick = onCancel,
                         enabled = !isSaving
@@ -279,11 +272,9 @@ fun AddPetScreen(
                 )
             )
         }
-
     ) { padding ->
 
         Column(
-
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -294,18 +285,11 @@ fun AddPetScreen(
                 ),
 
             verticalArrangement = Arrangement.spacedBy(20.dp)
-
         ) {
-
-
-            // ==========================================
-            // PROFESSIONAL FORM HEADER
-            // ==========================================
 
             PetFormHeader(
                 isEditMode = isEditMode
             )
-
 
             // ==========================================
             // BASIC INFORMATION
@@ -316,12 +300,14 @@ fun AddPetScreen(
                 subtitle = "Tell us about your companion"
             ) {
 
-                OutlinedTextField(
+                // Pet name with live validation
 
+                OutlinedTextField(
                     value = name,
 
                     onValueChange = {
                         name = it
+                        nameTouched = true
                     },
 
                     label = {
@@ -343,16 +329,15 @@ fun AddPetScreen(
 
                     shape = PetCareInputShape,
 
-                    isError = showErrors && nameError != null,
+                    isError = nameTouched && nameError != null,
 
                     supportingText = {
-
-                        if (showErrors && nameError != null) {
-
-                            Text(nameError)
-
+                        if (nameTouched && nameError != null) {
+                            Text(
+                                text = nameError,
+                                color = colors.error
+                            )
                         } else {
-
                             Text("Required")
                         }
                     },
@@ -360,20 +345,17 @@ fun AddPetScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-
                 Text(
                     text = "Species",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
 
-
                 Text(
                     text = "Choose your pet's species",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )
-
 
                 // Species selection grid
 
@@ -388,7 +370,6 @@ fun AddPetScreen(
                         options.forEach { option ->
 
                             SpeciesOptionCard(
-
                                 species = option,
 
                                 selected = species == option,
@@ -396,7 +377,6 @@ fun AddPetScreen(
                                 modifier = Modifier.weight(1f),
 
                                 onClick = {
-
                                     if (species != option) {
 
                                         species = option
@@ -405,13 +385,14 @@ fun AddPetScreen(
                                         breedName = null
                                         query = ""
                                         showBreedPicker = false
+
+                                        otherTouched = false
                                     }
                                 }
                             )
                         }
                     }
                 }
-
 
                 // ==========================================
                 // CUSTOM SPECIES
@@ -420,11 +401,11 @@ fun AddPetScreen(
                 if (species == "Other") {
 
                     OutlinedTextField(
-
                         value = otherSpecies,
 
                         onValueChange = {
                             otherSpecies = it
+                            otherTouched = true
                         },
 
                         label = {
@@ -439,13 +420,16 @@ fun AddPetScreen(
 
                         shape = PetCareInputShape,
 
-                        isError = showErrors && otherError,
+                        isError = otherTouched && otherError,
 
                         supportingText = {
-
-                            if (showErrors && otherError) {
-
-                                Text("Species is required")
+                            if (otherTouched && otherError) {
+                                Text(
+                                    text = "Species is required",
+                                    color = colors.error
+                                )
+                            } else {
+                                Text("Required")
                             }
                         },
 
@@ -453,7 +437,6 @@ fun AddPetScreen(
                     )
                 }
             }
-
 
             // ==========================================
             // ADDITIONAL INFORMATION
@@ -463,7 +446,6 @@ fun AddPetScreen(
                 title = "Additional details",
                 subtitle = "Personalize your pet's profile"
             ) {
-
 
                 // Breed selection
 
@@ -475,11 +457,8 @@ fun AddPetScreen(
                         fontWeight = FontWeight.SemiBold
                     )
 
-
                     OutlinedButton(
-
                         onClick = {
-
                             query = ""
                             showBreedPicker = true
                         },
@@ -494,11 +473,9 @@ fun AddPetScreen(
                             horizontal = 16.dp,
                             vertical = 12.dp
                         )
-
                     ) {
 
                         Text(
-
                             text = breedName ?: "Select breed",
 
                             modifier = Modifier.weight(1f),
@@ -509,13 +486,11 @@ fun AddPetScreen(
                                 colors.onSurface
                         )
 
-
                         Icon(
                             Icons.Default.KeyboardArrowDown,
                             contentDescription = "Select breed"
                         )
                     }
-
 
                     Text(
                         text = "You can leave the breed unknown.",
@@ -523,24 +498,22 @@ fun AddPetScreen(
                         color = colors.onSurfaceVariant
                     )
 
-
                     HorizontalDivider(
                         color = colors.outlineVariant
                     )
                 }
 
-
-                // Birth year
+                // Birth year with live validation
 
                 OutlinedTextField(
-
                     value = birthYear,
 
                     onValueChange = {
-
                         birthYear = it
                             .filter(Char::isDigit)
                             .take(4)
+
+                        yearTouched = true
                     },
 
                     label = {
@@ -552,7 +525,6 @@ fun AddPetScreen(
                     },
 
                     leadingIcon = {
-
                         Icon(
                             Icons.Default.DateRange,
                             contentDescription = null
@@ -567,16 +539,15 @@ fun AddPetScreen(
                         keyboardType = KeyboardType.Number
                     ),
 
-                    isError = showErrors && yearError != null,
+                    isError = yearTouched && yearError != null,
 
                     supportingText = {
-
-                        if (showErrors && yearError != null) {
-
-                            Text(yearError)
-
+                        if (yearTouched && yearError != null) {
+                            Text(
+                                text = yearError,
+                                color = colors.error
+                            )
                         } else {
-
                             Text("Leave empty if unknown.")
                         }
                     },
@@ -585,7 +556,6 @@ fun AddPetScreen(
                 )
             }
 
-
             // ==========================================
             // SAVING ERROR
             // ==========================================
@@ -593,7 +563,6 @@ fun AddPetScreen(
             if (error != null) {
 
                 Surface(
-
                     modifier = Modifier.fillMaxWidth(),
 
                     shape = RoundedCornerShape(14.dp),
@@ -601,18 +570,15 @@ fun AddPetScreen(
                     color = colors.errorContainer,
 
                     contentColor = colors.onErrorContainer
-
                 ) {
 
                     Row(
-
                         modifier = Modifier.padding(16.dp),
 
                         horizontalArrangement =
                             Arrangement.spacedBy(10.dp),
 
                         verticalAlignment = Alignment.CenterVertically
-
                     ) {
 
                         Icon(
@@ -628,14 +594,12 @@ fun AddPetScreen(
                 }
             }
 
-
             // ==========================================
             // SAVE BUTTON
             // ==========================================
 
             Button(
-
-                enabled = !isSaving,
+                enabled = !isSaving && isFormValid,
 
                 modifier = Modifier
                     .fillMaxWidth()
@@ -645,13 +609,7 @@ fun AddPetScreen(
 
                 onClick = {
 
-                    showErrors = true
-
-                    if (
-                        nameError == null &&
-                        yearError == null &&
-                        !otherError
-                    ) {
+                    if (isFormValid) {
 
                         val finalSpecies =
                             if (species == "Other")
@@ -660,7 +618,7 @@ fun AddPetScreen(
                                 species
 
                         onSave(
-                            name,
+                            name.trim(),
                             finalSpecies,
                             birthYear.toIntOrNull(),
                             if (supportsBreeds) breedId else null,
@@ -668,7 +626,6 @@ fun AddPetScreen(
                         )
                     }
                 }
-
             ) {
 
                 if (isSaving) {
@@ -687,18 +644,12 @@ fun AddPetScreen(
                     )
                 }
 
-
                 Spacer(Modifier.width(10.dp))
 
-
                 Text(
-
                     text = when {
-
                         isSaving -> "Saving..."
-
                         isEditMode -> "Save changes"
-
                         else -> "Save pet"
                     },
 
@@ -706,11 +657,9 @@ fun AddPetScreen(
                 )
             }
 
-
             // Cancel button
 
             OutlinedButton(
-
                 onClick = onCancel,
 
                 enabled = !isSaving,
@@ -720,20 +669,16 @@ fun AddPetScreen(
                     .heightIn(min = 48.dp),
 
                 shape = PetCareButtonShape
-
             ) {
-
                 Text("Cancel")
             }
-
 
             Spacer(Modifier.height(12.dp))
         }
     }
 
-
     // ==========================================
-    // EXISTING BREED PICKER LOGIC
+    // BREED PICKER
     // ==========================================
 
     if (showBreedPicker && supportsBreeds) {
@@ -751,7 +696,6 @@ fun AddPetScreen(
         }
 
         BreedPicker(
-
             breeds = breeds,
 
             filteredBreeds = filteredBreeds,
@@ -779,20 +723,17 @@ fun AddPetScreen(
     }
 }
 
-
 // ==========================================
-// PROFESSIONAL FORM HEADER
+// FORM HEADER
 // ==========================================
 
 @Composable
 private fun PetFormHeader(
     isEditMode: Boolean
 ) {
-
     val colors = MaterialTheme.colorScheme
 
     Surface(
-
         modifier = Modifier.fillMaxWidth(),
 
         shape = PetCareCardShape,
@@ -800,35 +741,28 @@ private fun PetFormHeader(
         color = colors.primaryContainer,
 
         contentColor = colors.onPrimaryContainer
-
     ) {
 
         Column(
-
             modifier = Modifier.padding(24.dp),
 
             horizontalAlignment = Alignment.CenterHorizontally,
 
             verticalArrangement = Arrangement.spacedBy(10.dp)
-
         ) {
 
             Surface(
-
                 shape = RoundedCornerShape(20.dp),
 
                 color = colors.primary,
 
                 contentColor = colors.onPrimary
-
             ) {
 
                 Box(
-
                     modifier = Modifier.size(64.dp),
 
                     contentAlignment = Alignment.Center
-
                 ) {
 
                     Icon(
@@ -839,9 +773,7 @@ private fun PetFormHeader(
                 }
             }
 
-
             Text(
-
                 text = if (isEditMode)
                     "Update your companion"
                 else
@@ -854,9 +786,7 @@ private fun PetFormHeader(
                 textAlign = TextAlign.Center
             )
 
-
             Text(
-
                 text = if (isEditMode)
                     "Keep your pet's information up to date."
                 else
@@ -870,7 +800,6 @@ private fun PetFormHeader(
     }
 }
 
-
 // ==========================================
 // REUSABLE FORM SECTION
 // ==========================================
@@ -881,11 +810,9 @@ private fun PetFormCard(
     subtitle: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-
     val colors = MaterialTheme.colorScheme
 
     OutlinedCard(
-
         modifier = Modifier.fillMaxWidth(),
 
         shape = PetCareCardShape,
@@ -898,15 +825,12 @@ private fun PetFormCard(
             1.dp,
             colors.outlineVariant
         )
-
     ) {
 
         Column(
-
             modifier = Modifier.padding(18.dp),
 
             verticalArrangement = Arrangement.spacedBy(14.dp)
-
         ) {
 
             Text(
@@ -930,7 +854,6 @@ private fun PetFormCard(
     }
 }
 
-
 // ==========================================
 // SPECIES SELECTION CARD
 // ==========================================
@@ -942,22 +865,16 @@ private fun SpeciesOptionCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-
     val colors = MaterialTheme.colorScheme
 
     val symbol = when (species) {
-
         "Dog" -> "🐶"
-
         "Cat" -> "🐱"
-
         "Bird" -> "🐦"
-
         else -> "🐾"
     }
 
     OutlinedCard(
-
         onClick = onClick,
 
         modifier = modifier,
@@ -965,7 +882,6 @@ private fun SpeciesOptionCard(
         shape = RoundedCornerShape(16.dp),
 
         colors = CardDefaults.outlinedCardColors(
-
             containerColor = if (selected)
                 colors.primaryContainer
             else
@@ -973,7 +889,6 @@ private fun SpeciesOptionCard(
         ),
 
         border = BorderStroke(
-
             width = if (selected) 2.dp else 1.dp,
 
             color = if (selected)
@@ -981,25 +896,20 @@ private fun SpeciesOptionCard(
             else
                 colors.outlineVariant
         )
-
     ) {
 
         Column(
-
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
 
             verticalArrangement = Arrangement.spacedBy(8.dp)
-
         ) {
 
             Row(
-
                 modifier = Modifier.fillMaxWidth(),
 
                 verticalAlignment = Alignment.CenterVertically
-
             ) {
 
                 Text(
@@ -1020,9 +930,7 @@ private fun SpeciesOptionCard(
                 }
             }
 
-
             Text(
-
                 text = species,
 
                 style = MaterialTheme.typography.titleSmall,
