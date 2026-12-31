@@ -1,10 +1,10 @@
-
 package com.example.petcare.ui.settings
 
 import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -40,6 +40,7 @@ import com.example.petcare.data.ThemeMode
 import com.example.petcare.notify.canPostNotifications
 import com.example.petcare.ui.theme.PetCareCardShape
 import com.example.petcare.ui.theme.PetCareButtonShape
+import com.example.petcare.work.WorkScheduler
 
 
 // ==========================================
@@ -68,7 +69,7 @@ fun SettingsRoute(
 
 
 // ==========================================
-// PROFESSIONAL SETTINGS SCREEN
+// SETTINGS SCREEN
 // ==========================================
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,7 +156,9 @@ fun SettingsScreen(
                 },
 
                 navigationIcon = {
+
                     IconButton(onClick = onBack) {
+
                         Icon(
                             Icons.Default.ArrowBack,
                             contentDescription = "Back"
@@ -251,6 +254,44 @@ fun SettingsScreen(
 
 
             // ==========================================
+            // CHECK REMINDERS NOW (NEW)
+            // ==========================================
+
+            OutlinedButton(
+                onClick = {
+
+                    WorkScheduler.checkRemindersNow(context)
+
+                    Toast.makeText(
+                        context,
+                        "Checking reminders...",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+
+                enabled = state.remindersEnabled &&
+                        notificationsAllowed,
+
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+
+                shape = PetCareButtonShape
+
+            ) {
+
+                Icon(
+                    Icons.Default.Notifications,
+                    contentDescription = null
+                )
+
+                Spacer(Modifier.width(8.dp))
+
+                Text("Check reminders now")
+            }
+
+
+            // ==========================================
             // APPEARANCE
             // ==========================================
 
@@ -278,7 +319,7 @@ fun SettingsScreen(
 
 
 // ==========================================
-// PROFESSIONAL SETTINGS HEADER
+// SETTINGS HEADER
 // ==========================================
 
 @Composable
@@ -605,7 +646,7 @@ fun ThemeSelectionCard(
 
 
 // ==========================================
-// PROFESSIONAL THEME OPTION
+// THEME OPTION
 // ==========================================
 
 @Composable
